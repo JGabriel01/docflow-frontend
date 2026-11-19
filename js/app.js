@@ -11,8 +11,43 @@
     usoPlano: null,
     sessionChecked: false,
     currentPath: '/',
-    lastRejectionNotice: null
+    lastRejectionNotice: null,
+    flash: null
   };
+
+  function setFlashMessage(tipo, texto) {
+    state.flash = texto ? { tipo: tipo || 'success', texto: texto } : null;
+  }
+
+  function consumeFlashAlertHtml() {
+    if (!state.flash) return '';
+    var f = state.flash;
+    state.flash = null;
+    var map = {
+      success: { cls: 'df-alert-success', icon: 'bi-check-circle-fill' },
+      danger: { cls: 'df-alert-danger', icon: 'bi-exclamation-octagon-fill' },
+      warning: { cls: 'df-alert-warning', icon: 'bi-exclamation-triangle-fill' }
+    };
+    var cfg = map[f.tipo] || map.success;
+    return (
+      '<div class="df-alert ' +
+      cfg.cls +
+      '" role="alert">' +
+      '  <div class="df-alert-content">' +
+      '    <i class="bi ' +
+      cfg.icon +
+      ' df-alert-icon"></i>' +
+      '    <span class="df-alert-text">' +
+      esc(f.texto) +
+      '</span>' +
+      '  </div>' +
+      '  <button type="button" class="df-alert-close" onclick="var a=this.closest(\'.df-alert\'); a.classList.add(\'is-closing\'); setTimeout(function(){ a.remove(); }, 180);" aria-label="Fechar alerta">' +
+      '    <img src="/assets/icons/close-light.svg" alt="" width="12" height="12" class="df-icon-light" />' +
+      '    <img src="/assets/icons/close-dark.svg" alt="" width="12" height="12" class="df-icon-dark" />' +
+      '  </button>' +
+      '</div>'
+    );
+  }
 
   /* ========================================================================
      UTILITÁRIOS DE ESTADO, FORMATAÇÃO E NAVEGAÇÃO SPA
@@ -225,74 +260,33 @@
     }
 
     var empresaAtual = isAuthenticated() ? getEmpresaAtual() : null;
-    var navItems = [
-      { href: '/processos', label: 'Processos', icon: 'bi-folder2-open', match: /^\/processos/ },
-      { href: '/clientes', label: 'Clientes', icon: 'bi-people', match: /^\/clientes/ },
-      { href: '/documentos', label: 'Documentos', icon: 'bi-file-earmark-check', match: /^\/documentos/ },
-      { href: '/lembretes', label: 'Lembretes', icon: 'bi-bell', match: /^\/lembretes/ },
-      { href: '/planos', label: 'Planos', icon: 'bi-stars', match: /^\/planos/, isPlan: true }
-    ];
-
     var centerNavHtml = '';
-    var mobileNavHtml = '';
 
     if (empresaAtual) {
-      var linksHtml = navItems
-        .map(function (item) {
-          var active = item.match.test(pathname) ? ' is-active' : '';
-          var badge = '';
-          if (item.isPlan) {
-            badge =
-              empresaAtual.plano === 'PRO'
-                ? '<span class="df-nav-plan-badge is-pro">PRO</span>'
-                : '<span class="df-nav-plan-badge is-free">UPGRADE</span>';
-          }
-          return (
-            '<a href="' +
-            item.href +
-            '" class="df-nav-link' +
-            active +
-            '" data-spa-link>' +
-            '  <i class="bi ' +
-            item.icon +
-            ' df-nav-icon"></i>' +
-            '  <span>' +
-            item.label +
-            '</span>' +
-            badge +
-            '</a>'
-          );
-        })
-        .join('');
+      var processosAtivo = pathname.indexOf('/processos') === 0 ? ' is-active' : '';
+      var planosAtivo = pathname.indexOf('/planos') === 0 ? ' is-active' : '';
+      var badgePlano =
+        empresaAtual.plano === 'PRO'
+          ? '<span class="df-nav-plan-badge is-pro">PRO</span>'
+          : '<span class="df-nav-plan-badge is-free">UPGRADE</span>';
 
-      centerNavHtml = '<nav class="df-nav" aria-label="Navegação principal">' + linksHtml + '</nav>';
-
-      var mobileLinksHtml = navItems
-        .map(function (item) {
-          var active = item.match.test(pathname) ? ' is-active' : '';
-          return (
-            '<a href="' +
-            item.href +
-            '" class="df-mobile-nav-link' +
-            active +
-            '" data-spa-link>' +
-            '  <i class="bi ' +
-            item.icon +
-            '"></i>' +
-            '  <span>' +
-            item.label +
-            '</span>' +
-            '</a>'
-          );
-        })
-        .join('');
-
-      mobileNavHtml =
-        '<div class="df-mobile-nav is-visible">' +
-        '  <div class="df-container df-mobile-nav-inner">' +
-        mobileLinksHtml +
-        '  </div>' +
-        '</div>';
+      centerNavHtml =
+        '<nav class="df-nav" aria-label="Navegação principal">' +
+        '  <a href="/processos" class="df-nav-link' +
+        processosAtivo +
+        '" data-spa-link>' +
+        '    <img src="/assets/icons/doc-nav-light.svg" alt="" width="19" height="19" class="df-icon-light" />' +
+        '    <img src="/assets/icons/doc-nav-dark.svg" alt="" width="19" height="19" class="df-icon-dark" />' +
+        '    <span>Processos</span>' +
+        '  </a>' +
+        '  <a href="/planos" class="df-nav-link' +
+        planosAtivo +
+        '" data-spa-link>' +
+        '    <i class="bi bi-stars" style="font-size: 16px;"></i>' +
+        '    <span>Planos</span>' +
+        badgePlano +
+        '  </a>' +
+        '</nav>';
     }
 
     var rightActionsHtml = '';
@@ -385,10 +379,7 @@
         '      </button>' +
         '    </li>' +
         '  </ul>' +
-        '</div>' +
-        '<button type="button" id="df-btn-logout-quick" class="df-btn-icon-action is-danger ms-2" title="Sair da conta" aria-label="Sair da conta">' +
-        '  <i class="bi bi-box-arrow-right"></i>' +
-        '</button>';
+        '</div>';
     }
 
     navRoot.innerHTML =
@@ -405,13 +396,10 @@
       rightActionsHtml +
       '    </div>' +
       '  </div>' +
-      '</header>' +
-      mobileNavHtml;
+      '</header>';
 
     var btnLogout = document.getElementById('df-btn-logout');
     if (btnLogout) btnLogout.addEventListener('click', fazerLogout);
-    var btnLogoutQuick = document.getElementById('df-btn-logout-quick');
-    if (btnLogoutQuick) btnLogoutQuick.addEventListener('click', fazerLogout);
   }
 
   /* ========================================================================
@@ -631,7 +619,7 @@
         );
         syncStateFromAuthPayload(res);
         state.sessionChecked = true;
-        global.exibirToastDocFlow('success', res.message || 'Login realizado com sucesso!');
+        setFlashMessage('success', res.message || 'Bem-vindo(a)!');
         navigateTo('/processos', true);
       } catch (err) {
         if (err.erros) aplicarErrosFormulario(form, err.erros);
@@ -745,7 +733,7 @@
         );
         syncStateFromAuthPayload(res);
         state.sessionChecked = true;
-        global.exibirToastDocFlow('success', res.message || 'Empresa cadastrada com sucesso!');
+        setFlashMessage('success', res.message || 'Empresa cadastrada com sucesso!');
         navigateTo('/processos', true);
       } catch (err) {
         if (err.erros) aplicarErrosFormulario(form, err.erros);
@@ -1091,9 +1079,6 @@
               '    <a href="/processos/' +
               proc.id +
               '" class="df-btn-abrir" data-spa-link><span>Abrir</span><img src="/assets/icons/arrow-light.svg" alt="" width="16" height="16" class="df-icon-light" /><img src="/assets/icons/arrow-dark.svg" alt="" width="16" height="16" class="df-icon-dark" /></a>' +
-              '    <a href="/processos/' +
-              proc.id +
-              '/editar" class="df-btn-icon-action" title="Editar processo" aria-label="Editar processo" data-spa-link><i class="bi bi-pencil"></i></a>' +
               '    <button type="button" class="df-btn-share js-share-processo" title="Compartilhar processo" aria-label="Compartilhar processo" data-share="' +
               sharePayload +
               '"><img src="/assets/icons/share-light.svg" alt="" width="16" height="16" class="df-icon-light" /><img src="/assets/icons/share-dark.svg" alt="" width="16" height="16" class="df-icon-dark" /></button>' +
@@ -1137,6 +1122,7 @@
       root.innerHTML =
         '<main class="df-painel-main">' +
         '  <div class="df-container">' +
+        consumeFlashAlertHtml() +
         '    <section class="df-painel-intro">' +
         '      <div>' +
         '        <p class="df-eyebrow">SEU ESPAÇO DE TRABALHO</p>' +
@@ -1277,23 +1263,15 @@
   }
 
   /* ========================================================================
-     4. NOVO PROCESSO & EDITAR PROCESSO (COM <SELECT> DINÂMICO DE CLIENTES)
+     4. NOVO PROCESSO & EDITAR PROCESSO
      ======================================================================== */
 
   async function renderNovoProcessoView() {
     var root = getAppRoot();
     root.innerHTML = renderLoadingHtml('Preparando formulário de processo...');
 
-    var urlParams = new URLSearchParams(global.location.search);
-    var clienteIdPreSelecionado = urlParams.get('clienteId') || '';
-
     try {
-      var results = await Promise.all([
-        global.docflowApi.get('/clientes'),
-        global.docflowApi.get('/auth/planos')
-      ]);
-      var clientes = results[0].clientes || [];
-      var planosRes = results[1];
+      var planosRes = await global.docflowApi.get('/auth/planos');
       var usoPlano = planosRes.usoPlano || getUsoPlanoAtual();
       if (usoPlano) {
         state.usoPlano = usoPlano;
@@ -1303,7 +1281,6 @@
       var isPlanoPro = usoPlano ? usoPlano.isPro : true;
       var limiteDocsGratis = usoPlano && !usoPlano.isPro ? usoPlano.limiteDocumentosPorProcesso : 0;
       var documentosSugeridos = global.DOCFLOW_CONFIG.DOCUMENTOS_SUGERIDOS_PADRAO;
-      var modoInicial = clientes.length > 0 && clienteIdPreSelecionado ? 'existente' : clientes.length > 0 ? 'existente' : 'novo';
 
       var bannerHtml = '';
       if (usoPlano && !usoPlano.isPro) {
@@ -1321,7 +1298,7 @@
           (usoPlano.limiteAtingido
             ? 'Você atingiu o limite máximo de ' +
               usoPlano.limiteProcessos +
-              ' processos no Plano Gratuito. Faça upgrade para o Plano Pro (<strong>R$ 59,90/mês</strong>).'
+              ' processos no Plano Gratuito. Faça upgrade para o Plano Pro (<strong>R$ 59,90/mês</strong>) para liberar novos processos.'
             : 'No Plano Gratuito cada processo aceita até <strong>' +
               usoPlano.limiteDocumentosPorProcesso +
               ' documentos sugeridos</strong> (sem documentos personalizados).') +
@@ -1330,16 +1307,6 @@
           '  <a href="/planos#assinar-pro" class="df-btn-plan-upgrade" data-spa-link><i class="bi bi-stars"></i><span>Liberar Plano Pro · R$ 59,90/mês</span></a>' +
           '</div>';
       }
-
-      var opcoesClientesHtml =
-        '<option value="">Selecione um cliente cadastrado...</option>' +
-        clientes
-          .map(function (c) {
-            var selected = String(c.id) === String(clienteIdPreSelecionado) ? ' selected' : '';
-            var docInfo = c.cpf ? ' · ' + c.cpf : c.email ? ' · ' + c.email : '';
-            return '<option value="' + c.id + '"' + selected + '>' + esc(c.nome + docInfo) + '</option>';
-          })
-          .join('');
 
       var checklistHtml = documentosSugeridos
         .map(function (docNome, idx) {
@@ -1379,47 +1346,24 @@
         '<main class="df-novo-main">' +
         '  <div class="df-container">' +
         '    <a href="/processos" class="df-back-link" data-spa-link><img src="/assets/icons/back-light.svg" alt="" width="16" height="16" class="df-icon-light" /><img src="/assets/icons/back-dark.svg" alt="" width="16" height="16" class="df-icon-dark" /><span>Voltar aos processos</span></a>' +
+        consumeFlashAlertHtml() +
         '    <header class="df-novo-header"><h1 class="df-novo-title">Novo processo</h1><p class="df-page-subtitle">Defina o cliente e os documentos. O link de envio é gerado ao finalizar.</p></header>' +
         bannerHtml +
         '    <div class="df-novo-grid">' +
         '      <div>' +
         '        <form id="df-form-novo-processo" novalidate>' +
-        '          <input type="hidden" id="input-modo-cliente" name="modoCliente" value="' +
-        modoInicial +
-        '" />' +
         '          <div class="df-form-card">' +
         '            <div class="df-form-section-head"><div class="df-form-section-title-wrap"><span class="df-section-num">01</span><h2 class="df-section-title">Cliente e identificação</h2></div></div>' +
-        '            <div class="df-mode-switch">' +
-        '              <button type="button" id="btn-modo-cliente-existente" class="df-mode-switch-btn ' +
-        (modoInicial === 'existente' ? 'is-active' : '') +
-        '" onclick="alternarModoCliente(\'existente\')">Selecionar cliente cadastrado</button>' +
-        '              <button type="button" id="btn-modo-cliente-novo" class="df-mode-switch-btn ' +
-        (modoInicial === 'novo' ? 'is-active' : '') +
-        '" onclick="alternarModoCliente(\'novo\')">Cadastrar novo cliente</button>' +
+        '            <div class="df-field-group is-first">' +
+        '              <label for="nomeCliente" class="df-label">Nome do cliente *</label>' +
+        '              <input type="text" id="nomeCliente" name="nomeCliente" class="df-input" placeholder="Gabriel Almeida" required />' +
         '            </div>' +
-        '            <div id="bloco-cliente-existente" class="' +
-        (modoInicial === 'existente' ? '' : 'd-none') +
-        '">' +
-        '              <label for="select-clienteId" class="df-label">Cliente titular *</label>' +
-        '              <select id="select-clienteId" name="clienteId" class="df-select">' +
-        opcoesClientesHtml +
-        '</select>' +
-        '              <p class="df-field-hint">Lista dinâmica carregada da API (<a href="/clientes" data-spa-link>gerenciar clientes</a>).</p>' +
+        '            <div class="df-field-row">' +
+        '              <div><label for="telefoneCliente" class="df-label">WhatsApp / telefone</label><input type="text" id="telefoneCliente" name="telefoneCliente" maxlength="15" oninput="mascaraTelefone(this)" class="df-input" placeholder="(82) 99316-2732" /></div>' +
+        '              <div><label for="emailCliente" class="df-label">E-mail</label><input type="email" id="emailCliente" name="emailCliente" class="df-input" placeholder="cliente@email.com" /></div>' +
         '            </div>' +
-        '            <div id="bloco-cliente-novo" class="' +
-        (modoInicial === 'novo' ? '' : 'd-none') +
-        '">' +
-        '              <div class="df-field-group is-first">' +
-        '                <label for="nomeCliente" class="df-label">Nome do cliente *</label>' +
-        '                <input type="text" id="nomeCliente" name="nomeCliente" class="df-input" placeholder="Gabriel Almeida" />' +
-        '              </div>' +
-        '              <div class="df-field-row">' +
-        '                <div><label for="cpfCliente" class="df-label">CPF (opcional)</label><input type="text" id="cpfCliente" name="cpfCliente" maxlength="14" oninput="mascaraCPF(this)" class="df-input" placeholder="000.000.000-00" /></div>' +
-        '                <div><label for="telefoneCliente" class="df-label">WhatsApp / telefone</label><input type="text" id="telefoneCliente" name="telefoneCliente" maxlength="15" oninput="mascaraTelefone(this)" class="df-input" placeholder="(82) 99316-2732" /></div>' +
-        '              </div>' +
-        '              <div class="df-field-group"><label for="emailCliente" class="df-label">E-mail</label><input type="email" id="emailCliente" name="emailCliente" class="df-input" placeholder="cliente@email.com" /></div>' +
-        '            </div>' +
-        '            <div class="df-field-group"><label for="nomeProcesso" class="df-label">Título do processo *</label><input type="text" id="nomeProcesso" name="nomeProcesso" class="df-input" value="Processo Inicial" required /></div>' +
+        '            <p class="df-field-hint">Usados apenas para compartilhar a solicitação com o cliente.</p>' +
+        '            <div class="df-field-group"><label for="nomeProcesso" class="df-label">Título do processo *</label><input type="text" id="nomeProcesso" name="nomeProcesso" class="df-input" placeholder="Processo Inicial" value="Processo Inicial" required /></div>' +
         '            <div class="df-form-divider"></div>' +
         '            <div class="df-form-section-head">' +
         '              <div class="df-form-section-title-wrap"><span class="df-section-num">02</span><h2 class="df-section-title">Documentos solicitados</h2></div>' +
@@ -1454,19 +1398,17 @@
       var form = document.getElementById('df-form-novo-processo');
       form.addEventListener('submit', async function (e) {
         e.preventDefault();
-        var modo = document.getElementById('input-modo-cliente').value;
+        var nomeCliente = form.nomeCliente.value.trim();
+        var telefoneCliente = form.telefoneCliente.value.trim();
+        var emailCliente = form.emailCliente.value.trim();
         var nomeProcesso = form.nomeProcesso.value.trim();
         var docsSelecionados = Array.from(form.querySelectorAll('.checkbox-documento:checked')).map(function (el) {
           return el.value;
         });
 
         var erros = {};
+        if (!nomeCliente) erros.nomeCliente = 'Informe o nome do cliente.';
         if (!nomeProcesso) erros.nomeProcesso = 'Informe o título do processo.';
-        if (modo === 'existente') {
-          if (!form.clienteId.value) erros.clienteId = 'Selecione um cliente cadastrado.';
-        } else {
-          if (!form.nomeCliente.value.trim()) erros.nomeCliente = 'Informe o nome do cliente.';
-        }
         aplicarErrosFormulario(form, erros);
         if (Object.keys(erros).length > 0) return;
 
@@ -1475,25 +1417,17 @@
           return;
         }
 
-        var payload = {
-          nomeProcesso: nomeProcesso,
-          documentos: docsSelecionados
-        };
-
-        if (modo === 'existente') {
-          payload.clienteId = Number(form.clienteId.value);
-        } else {
-          payload.nomeCliente = form.nomeCliente.value.trim();
-          payload.cpfCliente = form.cpfCliente.value.trim() || undefined;
-          payload.telefoneCliente = form.telefoneCliente.value.trim() || undefined;
-          payload.emailCliente = form.emailCliente.value.trim() || undefined;
-        }
-
         var submitBtn = document.getElementById('df-submit-novo-processo');
         if (submitBtn) submitBtn.disabled = true;
         try {
-          var res = await global.docflowApi.post('/processos', payload);
-          global.exibirToastDocFlow('success', res.message || 'Processo criado com sucesso!');
+          var res = await global.docflowApi.post('/processos', {
+            nomeCliente: nomeCliente,
+            telefoneCliente: telefoneCliente || undefined,
+            emailCliente: emailCliente || undefined,
+            nomeProcesso: nomeProcesso,
+            documentos: docsSelecionados
+          });
+          setFlashMessage('success', res.message || 'Processo criado com sucesso!');
           navigateTo('/processos/' + res.processo.id);
         } catch (err) {
           if (err.erros) aplicarErrosFormulario(form, err.erros);
@@ -1781,15 +1715,6 @@
               esc(doc.nomeDocumento) +
               '" title="Documento incorreto — solicitar reenvio"><i class="bi bi-arrow-counterclockwise"></i></button>';
           }
-          acoesHtml +=
-            '<button type="button" class="df-btn-icon-action js-doc-edit" data-doc-id="' +
-            doc.id +
-            '" title="Editar item"><i class="bi bi-pencil"></i></button>' +
-            '<button type="button" class="df-btn-icon-action is-danger js-doc-delete" data-doc-id="' +
-            doc.id +
-            '" data-doc-nome="' +
-            esc(doc.nomeDocumento) +
-            '" title="Remover da checklist"><i class="bi bi-trash3"></i></button>';
 
           return (
             '<div class="df-checklist-row">' +
@@ -1851,46 +1776,11 @@
             '"><img src="/assets/icons/share-white.svg" alt="" width="17" height="17" /><span>Compartilhar processo</span></button>' +
             '</div>';
 
-      var lembretesHtml =
-        '<div class="df-side-status-card mt-4">' +
-        '  <div class="d-flex align-items-center justify-content-between gap-2 mb-2">' +
-        '    <h3 class="df-form-card-title m-0">Lembretes enviados</h3>' +
-        '    <span class="df-badge-count">' +
-        (processo.lembretes ? processo.lembretes.length : 0) +
-        '</span>' +
-        '  </div>' +
-        '  <p class="df-form-card-desc mb-3">Dispare e acompanhe lembretes de documentos pendentes.</p>' +
-        (processo.status === 'EM_ANDAMENTO'
-          ? '<button type="button" id="df-btn-enviar-lembrete" class="df-btn-side-primary ' +
-            (isPro ? '' : 'is-upgrade') +
-            '"><i class="bi bi-bell-fill"></i><span>' +
-            (isPro ? 'Enviar lembrete agora' : 'Lembretes (Plano Pro)') +
-            '</span></button>'
-          : '') +
-        '  <div class="df-lembrete-list">' +
-        ((processo.lembretes || []).length === 0
-          ? '<div class="small text-secondary py-2">Nenhum lembrete registrado neste processo.</div>'
-          : processo.lembretes
-              .map(function (lem) {
-                return (
-                  '<div class="df-lembrete-item">' +
-                  '  <span class="small">' +
-                  esc(formatarDataBR(lem.dataHoraEnvio)) +
-                  '</span>' +
-                  '  <button type="button" class="df-btn-icon-action is-danger js-del-lembrete-proc" data-lembrete-id="' +
-                  lem.id +
-                  '" title="Excluir lembrete"><i class="bi bi-trash3"></i></button>' +
-                  '</div>'
-                );
-              })
-              .join('')) +
-        '  </div>' +
-        '</div>';
-
       root.innerHTML =
         '<main class="df-novo-main">' +
         '  <div class="df-container">' +
         '    <a href="/processos" class="df-back-link" data-spa-link><img src="/assets/icons/back-light.svg" alt="" width="16" height="16" class="df-icon-light" /><img src="/assets/icons/back-dark.svg" alt="" width="16" height="16" class="df-icon-dark" /><span>Voltar aos processos</span></a>' +
+        consumeFlashAlertHtml() +
         notifyHtml +
         '    <header class="df-detalhe-header">' +
         '      <div><h1 class="df-novo-title">' +
@@ -1902,9 +1792,6 @@
         '</p></div>' +
         '      <div class="df-detalhe-header-actions">' +
         statusPill +
-        '        <a href="/processos/' +
-        processo.id +
-        '/editar" class="df-btn-delete-detalhe text-decoration-none" data-spa-link><i class="bi bi-pencil"></i><span>Editar</span></a>' +
         '        <button type="button" id="df-btn-delete-detalhe" class="df-btn-delete-detalhe"><i class="bi bi-trash3"></i><span>Apagar processo</span></button>' +
         '      </div>' +
         '    </header>' +
@@ -1949,14 +1836,9 @@
         '        <div class="df-checklist-body">' +
         docsRowsHtml +
         '</div>' +
-        '        <form id="df-form-add-doc-proc" class="df-inline-checklist-form">' +
-        '          <input type="text" name="nomeDocumento" class="df-input" placeholder="Adicionar novo documento à checklist..." required />' +
-        '          <button type="submit" class="df-btn-add-doc">Adicionar item</button>' +
-        '        </form>' +
         '      </section>' +
         '      <aside id="compartilhar">' +
         sideCardHtml +
-        lembretesHtml +
         '      </aside>' +
         '    </div>' +
         '  </div>' +
@@ -2013,81 +1895,6 @@
           abrirModalRejeicaoDocumento(processo.id, btn.dataset.docId, btn.dataset.docNome, function () {
             renderDetalheProcessoView(processo.id);
           });
-        });
-      });
-
-      root.querySelectorAll('.js-doc-edit').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          abrirModalEditarDocumento(btn.dataset.docId, function () {
-            renderDetalheProcessoView(processo.id);
-          });
-        });
-      });
-
-      root.querySelectorAll('.js-doc-delete').forEach(function (btn) {
-        btn.addEventListener('click', async function () {
-          var ok = await global.confirmarAcaoDocFlow({
-            titulo: 'Remover documento',
-            mensagem: 'Remover "' + btn.dataset.docNome + '" da checklist deste processo?',
-            textoConfirmar: 'Remover',
-            perigo: true
-          });
-          if (!ok) return;
-          try {
-            var dRes = await global.docflowApi.delete('/processos/' + processo.id + '/documentos/' + btn.dataset.docId);
-            global.exibirToastDocFlow('success', dRes.message || 'Documento removido.');
-            renderDetalheProcessoView(processo.id);
-          } catch (err) {}
-        });
-      });
-
-      var formAddDoc = document.getElementById('df-form-add-doc-proc');
-      if (formAddDoc) {
-        formAddDoc.addEventListener('submit', async function (e) {
-          e.preventDefault();
-          var nome = formAddDoc.nomeDocumento.value.trim();
-          if (!nome) return;
-          try {
-            var addRes = await global.docflowApi.post('/processos/' + processo.id + '/documentos', {
-              nomeDocumento: nome
-            });
-            global.exibirToastDocFlow('success', addRes.message || 'Documento adicionado à checklist.');
-            renderDetalheProcessoView(processo.id);
-          } catch (err) {}
-        });
-      }
-
-      var btnLembrete = document.getElementById('df-btn-enviar-lembrete');
-      if (btnLembrete) {
-        btnLembrete.addEventListener('click', async function () {
-          if (!isPro) {
-            navigateTo('/planos#assinar-pro');
-            return;
-          }
-          try {
-            var lemRes = await global.docflowApi.post('/processos/' + processo.id + '/lembretes', {});
-            global.exibirToastDocFlow('success', lemRes.message || 'Lembrete registrado com sucesso.');
-            renderDetalheProcessoView(processo.id);
-          } catch (err) {}
-        });
-      }
-
-      root.querySelectorAll('.js-del-lembrete-proc').forEach(function (btn) {
-        btn.addEventListener('click', async function () {
-          var ok = await global.confirmarAcaoDocFlow({
-            titulo: 'Excluir lembrete',
-            mensagem: 'Deseja excluir este registro de lembrete?',
-            textoConfirmar: 'Excluir',
-            perigo: true
-          });
-          if (!ok) return;
-          try {
-            var lRes = await global.docflowApi.delete(
-              '/processos/' + processo.id + '/lembretes/' + btn.dataset.lembreteId
-            );
-            global.exibirToastDocFlow('success', lRes.message || 'Lembrete removido.');
-            renderDetalheProcessoView(processo.id);
-          } catch (err) {}
         });
       });
     } catch (err) {
@@ -2195,6 +2002,7 @@
       root.innerHTML =
         '<main class="df-painel-main">' +
         '  <div class="df-container">' +
+        consumeFlashAlertHtml() +
         '    <section class="df-painel-intro">' +
         '      <div><p class="df-eyebrow">ENTIDADE RELACIONADA</p><h1 class="df-page-title">Clientes</h1><p class="df-page-subtitle">Gerencie a base de clientes titulares dos processos da sua empresa.</p></div>' +
         '    </section>' +
@@ -2485,6 +2293,7 @@
       root.innerHTML =
         '<main class="df-painel-main">' +
         '  <div class="df-container">' +
+        consumeFlashAlertHtml() +
         '    <section class="df-painel-intro">' +
         '      <div><p class="df-eyebrow">ENTIDADE RELACIONADA</p><h1 class="df-page-title">Documentos</h1><p class="df-page-subtitle">Acompanhe, adicione, edite, baixe ou solicite reenvio de itens das checklists.</p></div>' +
         '    </section>' +
@@ -2764,6 +2573,7 @@
       root.innerHTML =
         '<main class="df-painel-main">' +
         '  <div class="df-container">' +
+        consumeFlashAlertHtml() +
         '    <section class="df-painel-intro">' +
         '      <div><p class="df-eyebrow">ENTIDADE RELACIONADA</p><h1 class="df-page-title">Lembretes</h1><p class="df-page-subtitle">Notifique clientes sobre documentos pendentes e gerencie o histórico de envios.</p></div>' +
         '    </section>' +
@@ -2911,6 +2721,7 @@
         '  <div class="df-container">' +
         '    <a href="/processos" class="df-back-link" data-spa-link><img src="/assets/icons/back-light.svg" alt="" width="16" height="16" class="df-icon-light" /><img src="/assets/icons/back-dark.svg" alt="" width="16" height="16" class="df-icon-dark" /><span>Voltar aos processos</span></a>' +
         '    <header class="df-novo-header"><h1 class="df-novo-title">Dados da empresa</h1><p class="df-novo-subtitle">Gerencie as informações cadastrais, segurança de acesso e configurações da sua conta.</p></header>' +
+        consumeFlashAlertHtml() +
         '    <div class="df-novo-grid">' +
         '      <div class="df-empresa-stack">' +
         '        <section class="df-form-card">' +
@@ -3175,6 +2986,7 @@
       '" class="df-back-link" data-spa-link><img src="/assets/icons/back-light.svg" alt="" width="16" height="16" class="df-icon-light" /><img src="/assets/icons/back-dark.svg" alt="" width="16" height="16" class="df-icon-dark" /><span>' +
       (empresaAtual ? 'Voltar aos processos' : 'Voltar ao início') +
       '</span></a>' +
+      consumeFlashAlertHtml() +
       '    <header class="df-planos-header"><p class="df-eyebrow">PLANOS E ASSINATURA</p><h1 class="df-novo-title">Escolha o plano ideal para o seu escritório</h1><p class="df-page-subtitle">Teste gratuitamente com até ' +
       limiteProcessosGratis +
       ' processos ou assine o Plano Pro Completo por <strong>' +
@@ -3260,7 +3072,7 @@
           var subRes = await global.docflowApi.post('/auth/planos/assinar', { metodoPagamento: metodo });
           syncStateFromAuthPayload(subRes);
           renderNavbar();
-          global.exibirToastDocFlow('success', subRes.message || 'Plano Pro ativado com sucesso!');
+          setFlashMessage('success', subRes.message || 'Plano Pro ativado com sucesso!');
           renderPlanosView();
         } catch (err) {}
       });
@@ -3280,7 +3092,7 @@
           var cancelRes = await global.docflowApi.post('/auth/planos/cancelar', {});
           syncStateFromAuthPayload(cancelRes);
           renderNavbar();
-          global.exibirToastDocFlow('info', cancelRes.message || 'Conta retornou para o Plano Gratuito.');
+          setFlashMessage('warning', cancelRes.message || 'Conta retornou para o Plano Gratuito.');
           renderPlanosView();
         } catch (err) {}
       });
