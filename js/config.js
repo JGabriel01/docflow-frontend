@@ -6,7 +6,7 @@
 
   // Substitua pela URL real do seu backend `docflow-api` hospedado na Vercel
   // (também suporta injeção via window.__ENV__.VITE_API_URL ou localStorage "docflow_api_url").
-  var DEFAULT_PROD_API_URL = 'https://docflow-h3gu94vem-op-1be6.vercel.app/';
+  var DEFAULT_PROD_API_URL = 'https://docflow-api-eight.vercel.app';
   var LOCAL_DEV_API_URL = 'http://localhost:3000';
 
   function resolverApiBaseUrl() {
