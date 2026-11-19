@@ -1,0 +1,188 @@
+/* ==========================================================================
+   DOCFLOW — DESIGN SYSTEM BASE (LUMINOUS LIQUID GLASS · LIGHT & DARK MODE)
+   ========================================================================== */
+
+:root,
+[data-theme="light"],
+[data-bs-theme="light"] {
+  /* Superfícies & Fundos (Liquid Glass Light) */
+  --df-bg-page: #f0f4fa;
+  --df-bg-header: rgba(255, 255, 255, 0.88);
+  --df-bg-surface: rgba(255, 255, 255, 0.90);
+  --df-bg-surface-subtle: rgba(246, 249, 254, 0.86);
+  --df-bg-control: rgba(241, 245, 252, 0.90);
+  --df-bg-input: rgba(255, 255, 255, 0.94);
+  --df-bg-overlay: rgba(15, 23, 42, 0.52);
+
+  /* Bordas & Divisores */
+  --df-border-default: rgba(203, 213, 225, 0.75);
+  --df-border-header: rgba(203, 213, 225, 0.70);
+  --df-border-subtle: rgba(148, 163, 184, 0.22);
+  --df-border-control: rgba(148, 163, 184, 0.28);
+  --df-border-input: rgba(148, 163, 184, 0.34);
+  --df-border-button: rgba(148, 163, 184, 0.36);
+
+  /* Textos */
+  --df-text-primary: #132033;
+  --df-text-heading: #0f1b2e;
+  --df-text-heading-alt: #1b2d47;
+  --df-text-control: #1b2d47;
+  --df-text-active-nav: #0066ff;
+  --df-text-body: #2c3f5a;
+  --df-text-body-secondary: #3f5370;
+  --df-text-nav: #4c617e;
+  --df-text-link-muted: #4c617e;
+  --df-text-muted: #5d708c;
+  --df-text-filter: #4c617e;
+  --df-text-placeholder: #8ca0b8;
+  --df-text-meta: #5d708c;
+  --df-text-eyebrow: #586c89;
+  --df-text-table-header: #586c89;
+  --df-text-footer: #5d708c;
+  --df-text-footer-muted: #647894;
+  --df-text-footer-right: #5d708c;
+  --df-text-count-muted: #647894;
+  --df-text-subtle: #647894;
+  --df-text-on-brand: #ffffff;
+
+  /* Marca & Ações Primárias */
+  --df-brand-primary: #0066ff;
+  --df-brand-indicator: #0066ff;
+  --df-brand-accent: #0066ff;
+  --df-brand-soft-text: #0052d4;
+  --df-brand-text: #0052d4;
+  --df-brand-tint: rgba(0, 102, 255, 0.12);
+  --df-brand-tint-alt: rgba(0, 102, 255, 0.12);
+  --df-brand-tint-strong: rgba(0, 102, 255, 0.2);
+  --df-brand-btn-subtle-bg: rgba(0, 102, 255, 0.12);
+  --df-brand-btn-subtle-text: #0052d4;
+  --df-brand-badge-text: #0052d4;
+
+  /* Status: Concluído (Success) */
+  --df-success-bg: rgba(16, 185, 129, 0.14);
+  --df-success-text: #047857;
+  --df-success-bar: #10b981;
+  --df-success-track: rgba(16, 185, 129, 0.16);
+
+  /* Status: Em andamento / Pendente (Warning) */
+  --df-warning-bg: rgba(245, 158, 11, 0.14);
+  --df-warning-text: #b45309;
+}
+
+[data-theme="dark"],
+[data-bs-theme="dark"] {
+  /* Superfícies & Fundos (Luminous Liquid Glass Dark) */
+  --df-bg-page: #0a0e17;
+  --df-bg-header: rgba(13, 18, 28, 0.88);
+  --df-bg-surface: rgba(19, 25, 38, 0.86);
+  --df-bg-surface-subtle: rgba(15, 20, 31, 0.82);
+  --df-bg-control: rgba(30, 38, 54, 0.85);
+  --df-bg-input: rgba(11, 15, 24, 0.88);
+  --df-bg-overlay: rgba(4, 7, 13, 0.72);
+
+  /* Bordas & Divisores */
+  --df-border-default: rgba(255, 255, 255, 0.11);
+  --df-border-header: rgba(255, 255, 255, 0.09);
+  --df-border-subtle: rgba(255, 255, 255, 0.07);
+  --df-border-control: rgba(255, 255, 255, 0.12);
+  --df-border-input: rgba(255, 255, 255, 0.12);
+  --df-border-button: rgba(255, 255, 255, 0.14);
+
+  /* Textos */
+  --df-text-primary: #dfe2ed;
+  --df-text-heading: #f2f5fc;
+  --df-text-heading-alt: #e8edf8;
+  --df-text-control: #e8edf8;
+  --df-text-active-nav: #aac7ff;
+  --df-text-body: #d3d9e6;
+  --df-text-body-secondary: #c0c6d6;
+  --df-text-nav: #aeb6c7;
+  --df-text-link-muted: #aeb6c7;
+  --df-text-muted: #8b91a0;
+  --df-text-filter: #9ba3b4;
+  --df-text-placeholder: #727b8d;
+  --df-text-meta: #8b91a0;
+  --df-text-eyebrow: #8b91a0;
+  --df-text-table-header: #8b91a0;
+  --df-text-footer: #8b91a0;
+  --df-text-footer-muted: #7e8596;
+  --df-text-footer-right: #8b91a0;
+  --df-text-count-muted: #8b91a0;
+  --df-text-subtle: #646c7d;
+  --df-text-on-brand: #ffffff;
+
+  /* Marca & Ações Primárias */
+  --df-brand-primary: #0a84ff;
+  --df-brand-indicator: #3e90ff;
+  --df-brand-accent: #aac7ff;
+  --df-brand-soft-text: #aac7ff;
+  --df-brand-text: #d6e3ff;
+  --df-brand-tint: rgba(10, 132, 255, 0.16);
+  --df-brand-tint-alt: rgba(62, 144, 255, 0.16);
+  --df-brand-tint-strong: rgba(10, 132, 255, 0.28);
+  --df-brand-btn-subtle-bg: rgba(10, 132, 255, 0.18);
+  --df-brand-btn-subtle-text: #d6e3ff;
+  --df-brand-badge-text: #d6e3ff;
+
+  /* Status: Concluído (Success) */
+  --df-success-bg: rgba(48, 209, 88, 0.14);
+  --df-success-text: #47e266;
+  --df-success-bar: #30d158;
+  --df-success-track: rgba(48, 209, 88, 0.16);
+
+  /* Status: Em andamento / Pendente (Warning) */
+  --df-warning-bg: rgba(255, 159, 10, 0.14);
+  --df-warning-text: #ffb868;
+}
+
+:root {
+  /* Tipografia */
+  --df-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --df-text-2xs: 10px;
+  --df-text-xs: 11px;
+  --df-text-sm: 12px;
+  --df-text-md: 13px;
+  --df-text-base: 14px;
+  --df-text-lg: 15px;
+  --df-text-xl: 16px;
+  --df-text-2xl: 18px;
+  --df-text-3xl: 20px;
+  --df-text-4xl: 25px;
+  --df-text-5xl: 32px;
+  --df-text-6xl: 34px;
+  --df-text-hero-sub: 43px;
+  --df-text-hero: 49px;
+
+  --df-font-regular: 400;
+  --df-font-medium: 500;
+  --df-font-semibold: 600;
+  --df-font-bold: 700;
+
+  --df-tracking-table: 0.6px;
+  --df-tracking-footer: 0.8px;
+  --df-tracking-eyebrow: 1.2px;
+
+  /* Raios de Borda */
+  --df-radius-1: 1px;
+  --df-radius-2: 2px;
+  --df-radius-3: 3px;
+  --df-radius-4: 4px;
+  --df-radius-5: 5px;
+  --df-radius-7: 7px;
+  --df-radius-8: 8px;
+  --df-radius-9: 9px;
+  --df-radius-10: 10px;
+  --df-radius-12: 12px;
+  --df-radius-13: 13px;
+  --df-radius-14: 14px;
+  --df-radius-15: 15px;
+  --df-radius-16: 16px;
+  --df-radius-17: 17px;
+
+  /* Layout Global */
+  --df-header-height: 88px;
+  --df-container-width: 1200px;
+  --df-page-gutter: 120px;
+}
+

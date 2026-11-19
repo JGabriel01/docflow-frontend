@@ -1,0 +1,20 @@
+{
+  "name": "docflow-pwa",
+  "version": "2.0.1",
+  "description": "DocFlow PWA — Frontend SPA independente integrado à docflow-api para coleta segura de documentos",
+  "private": true,
+  "scripts": {
+    "dev": "npx serve -s . -l 5173",
+    "start": "npx serve -s . -l 5173",
+    "preview": "npx serve -s . -l 4173",
+    "build": "echo \"Static PWA ready for Vercel deployment\""
+  },
+  "keywords": [
+    "docflow",
+    "pwa",
+    "spa",
+    "vercel",
+    "aes-256-gcm"
+  ],
+  "license": "MIT"
+}

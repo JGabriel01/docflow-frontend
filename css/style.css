@@ -1,0 +1,575 @@
+/* ==========================================================================
+   DOCFLOW — ESTILOS EM PORTUGUÊS (BOOTSTRAP 5 + WIREFRAMES)
+   ========================================================================== */
+
+:root {
+  --cor-fundo: #f8fafc;
+  --cor-superficie: #ffffff;
+  --cor-superficie-suave: #f1f5f9;
+  --cor-borda: #e2e8f0;
+  --cor-borda-forte: #cbd5e1;
+  --cor-texto: #0f172a;
+  --cor-texto-secundario: #64748b;
+  --cor-primaria: #2563eb;
+  --cor-primaria-hover: #1d4ed8;
+  --cor-primaria-suave: rgba(37, 99, 235, 0.1);
+}
+
+[data-bs-theme="dark"] {
+  --cor-fundo: #14171c;
+  --cor-superficie: #1f232b;
+  --cor-superficie-suave: #2a2f3a;
+  --cor-borda: #39404f;
+  --cor-borda-forte: #4f586c;
+  --cor-texto: #ffffff;
+  --cor-texto-secundario: #e2e8f0;
+  --cor-primaria: #3b82f6;
+  --cor-primaria-hover: #60a5fa;
+  --cor-primaria-suave: rgba(59, 130, 246, 0.2);
+}
+
+[data-bs-theme="dark"] .text-secondary,
+[data-bs-theme="dark"] .text-muted,
+[data-bs-theme="dark"] .small.text-secondary {
+  color: #e2e8f0 !important;
+}
+
+[data-bs-theme="dark"] .form-label,
+[data-bs-theme="dark"] label {
+  color: #ffffff !important;
+}
+
+[data-bs-theme="dark"] .form-text {
+  color: #cbd5e1 !important;
+}
+
+[data-bs-theme="dark"] .badge.text-secondary,
+[data-bs-theme="dark"] .badge.text-bg-light {
+  background-color: #2a2f3a !important;
+  color: #ffffff !important;
+  border-color: #4f586c !important;
+}
+
+[data-bs-theme="dark"] .input-group-text {
+  color: #ffffff !important;
+}
+
+html,
+body {
+  background-color: var(--cor-fundo);
+  color: var(--cor-texto);
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Transição suave ativada apenas ao clicar no botão de trocar tema */
+html.transicao-tema,
+html.transicao-tema body,
+html.transicao-tema .barra-topo,
+html.transicao-tema .cartao-formulario,
+html.transicao-tema .cartao-processo,
+html.transicao-tema .circulo-central-inicial {
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+/* Tipografia caligráfica / cursiva fiel aos desenhos das fotos */
+.fonte-cursiva {
+  font-family: 'Dancing Script', 'Caveat', cursive;
+}
+
+/* ==========================================================================
+   BARRA DE NAVEGAÇÃO DO TOPO (NAVBAR)
+   ========================================================================== */
+.barra-topo {
+  background-color: var(--cor-superficie);
+  border-bottom: 1px solid var(--cor-borda);
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.icone-marca {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb 0%, #4338ca 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.35);
+}
+
+.titulo-marca {
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  font-size: 1.35rem;
+  color: var(--cor-texto);
+  line-height: 1.1;
+}
+
+/* Botões de navegação "Processos" e "Clientes" no topo */
+.botao-aba-navegacao {
+  color: var(--cor-texto-secundario);
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 0.65rem;
+  padding: 0.45rem 0.95rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: all 0.2s ease;
+}
+
+.botao-aba-navegacao:hover {
+  color: var(--cor-texto);
+  background-color: var(--cor-superficie-suave);
+}
+
+/* Aba ativa (fundo azul e texto BRANCO legível) */
+.botao-aba-ativa {
+  background-color: var(--cor-primaria) !important;
+  color: #ffffff !important;
+  border-color: var(--cor-primaria) !important;
+  box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.35);
+}
+
+.botao-aba-ativa:hover {
+  background-color: var(--cor-primaria-hover) !important;
+  color: #ffffff !important;
+}
+
+/* ==========================================================================
+   TELA INICIAL SIMPLES (fotos/telaInicial.jpg)
+   ========================================================================== */
+.secao-inicial-hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 3rem 1rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.circulo-central-inicial {
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  border: 2px solid var(--cor-borda-forte);
+  background-color: var(--cor-superficie);
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  position: relative;
+  transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+@media (min-width: 576px) {
+  .circulo-central-inicial {
+    width: 370px;
+    height: 370px;
+  }
+}
+
+.circulo-central-inicial:hover {
+  transform: translateY(-4px) scale(1.02);
+  border-color: var(--cor-primaria);
+  box-shadow: 0 28px 56px -12px rgba(37, 99, 235, 0.18);
+}
+
+.titulo-cursivo-inicial {
+  font-family: 'Dancing Script', cursive;
+  font-size: 4.5rem;
+  font-weight: 700;
+  color: var(--cor-texto);
+  line-height: 1;
+  margin-bottom: 0.5rem;
+  transform: rotate(-3deg);
+}
+
+.subtitulo-cursivo-inicial {
+  font-family: 'Dancing Script', cursive;
+  font-size: 2.15rem;
+  color: var(--cor-texto-secundario);
+  margin-top: 0.75rem;
+}
+
+/* ==========================================================================
+   CARTÕES DE FORMULÁRIO (LOGIN, CADASTRO EMPRESA E CRIAR PROCESSO)
+   ========================================================================== */
+.cartao-formulario {
+  background-color: var(--cor-superficie);
+  border: 2px solid var(--cor-borda-forte);
+  border-radius: 1.5rem;
+  padding: 2rem;
+  box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08);
+}
+
+.emblema-pasta-login {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 2px solid var(--cor-texto);
+  background-color: var(--cor-superficie);
+  color: var(--cor-texto);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 25px -8px rgba(0, 0, 0, 0.12);
+}
+
+/* ==========================================================================
+   CARTÕES DE PROCESSO E BARRA DE PROGRESSO (PAINEL E DETALHES)
+   ========================================================================== */
+.cartao-processo {
+  background-color: var(--cor-superficie);
+  border: 1.5px solid var(--cor-borda);
+  border-radius: 1.25rem;
+  padding: 1.5rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.cartao-processo:hover {
+  transform: translateY(-2px);
+  border-color: rgba(37, 99, 235, 0.4);
+  box-shadow: 0 14px 28px -10px rgba(15, 23, 42, 0.08);
+}
+
+.trilho-progresso {
+  height: 11px;
+  border-radius: 999px;
+  background-color: var(--cor-superficie-suave);
+  overflow: hidden;
+  border: 1px solid var(--cor-borda);
+}
+
+.preenchimento-progresso {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
+  transition: width 0.5s ease;
+}
+
+.preenchimento-progresso.concluido {
+  background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+}
+
+/* ==========================================================================
+   ETIQUETAS DE STATUS (EM ANDAMENTO / CONCLUÍDO)
+   ========================================================================== */
+.etiqueta-em-andamento {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background-color: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+[data-bs-theme="dark"] .etiqueta-em-andamento {
+  background-color: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.etiqueta-concluido {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background-color: #d1fae5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+[data-bs-theme="dark"] .etiqueta-concluido {
+  background-color: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+/* ==========================================================================
+   BOTÕES E CAMPOS DE FORMULÁRIO
+   ========================================================================== */
+.form-control,
+.form-select {
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.95rem;
+  border-color: var(--cor-borda-forte);
+  background-color: var(--cor-superficie) !important;
+  color: var(--cor-texto);
+}
+
+.input-group-text {
+  border-color: var(--cor-borda-forte);
+  background-color: var(--cor-superficie) !important;
+  color: var(--cor-texto-secundario);
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--cor-superficie) !important;
+  color: var(--cor-texto);
+  border-color: var(--cor-primaria);
+  box-shadow: 0 0 0 0.22rem rgba(37, 99, 235, 0.18);
+}
+
+/* Evita que o autopreenchimento do navegador pinte o fundo de azul no tema escuro */
+.form-control:-webkit-autofill,
+.form-control:-webkit-autofill:hover,
+.form-control:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--cor-texto);
+  -webkit-box-shadow: 0 0 0px 1000px var(--cor-superficie) inset;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+.botao-principal {
+  background-color: var(--cor-primaria);
+  border-color: var(--cor-primaria);
+  color: #ffffff !important;
+  font-weight: 600;
+  border-radius: 0.75rem;
+  padding: 0.6rem 1.25rem;
+  box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.35);
+  transition: all 0.2s ease;
+}
+
+.botao-principal:hover {
+  background-color: var(--cor-primaria-hover);
+  border-color: var(--cor-primaria-hover);
+  color: #ffffff !important;
+  transform: translateY(-1px);
+}
+
+.botao-contorno {
+  border: 1.5px solid var(--cor-borda-forte);
+  background-color: var(--cor-superficie);
+  color: var(--cor-texto);
+  font-weight: 600;
+  border-radius: 0.75rem;
+  padding: 0.6rem 1.25rem;
+  transition: all 0.2s ease;
+}
+
+.botao-contorno:hover {
+  border-color: var(--cor-primaria);
+  color: var(--cor-primaria);
+  background-color: var(--cor-primaria-suave);
+}
+
+/* ==========================================================================
+   TUTORIAL INTERATIVO DINÂMICO (ONBOARDING)
+   ========================================================================== */
+.tutorial-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  background-color: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  opacity: 1;
+  transition: opacity 0.25s ease;
+}
+
+.tutorial-card-container {
+  width: 100%;
+  max-width: 620px;
+  animation: tutorialEntrada 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes tutorialEntrada {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tutorial-card {
+  background-color: var(--cor-superficie);
+  border: 1.5px solid var(--cor-borda-forte);
+  border-radius: 1.5rem;
+}
+
+.tutorial-topo-progresso {
+  height: 5px;
+  background-color: var(--cor-superficie-suave);
+  width: 100%;
+  overflow: hidden;
+}
+
+.tutorial-barra-preenchimento {
+  height: 100%;
+  background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
+  transition: width 0.35s ease;
+}
+
+.tutorial-icone-circulo {
+  width: 52px;
+  height: 52px;
+  border-radius: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tutorial-simulador-box {
+  background-color: var(--cor-superficie-suave);
+  border-color: var(--cor-borda) !important;
+}
+
+.tutorial-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background-color: var(--cor-borda-forte);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.tutorial-dot:hover {
+  background-color: var(--cor-primaria-hover);
+  transform: scale(1.15);
+}
+
+.tutorial-dot-ativo {
+  width: 24px;
+  background-color: var(--cor-primaria);
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   ESTILO GOOGLE DOCS / WORD — FOLHAS DE PROCESSO
+   ========================================================================== */
+.grade-documentos-docs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 1.5rem;
+}
+
+/* Folha retangular de documento estilo Google Docs */
+.folha-doc-item {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.2s ease;
+}
+
+.folha-doc-item:hover {
+  transform: translateY(-4px);
+  color: inherit;
+}
+
+.folha-doc-papel {
+  width: 100%;
+  aspect-ratio: 1 / 1.35;
+  background-color: var(--cor-superficie);
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 0.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  padding: 1.25rem 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.folha-doc-item:hover .folha-doc-papel {
+  border-color: var(--cor-primaria);
+  box-shadow: 0 12px 28px -6px rgba(37, 99, 235, 0.18);
+}
+
+/* Card "+ Criar Processo" exatamente no estilo Google Docs */
+.folha-doc-novo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  cursor: pointer;
+  background-color: var(--cor-superficie);
+}
+
+.icone-google-plus {
+  width: 48px;
+  height: 48px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icone-google-plus svg {
+  width: 48px;
+  height: 48px;
+}
+
+/* Folha de Documento Word/Docs para a tela de Novo Processo */
+.folha-documento-editor {
+  background-color: var(--cor-superficie);
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 0.75rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.07);
+  padding: 2.5rem 2rem;
+  position: relative;
+}
+
+@media (min-width: 768px) {
+  .folha-documento-editor {
+    padding: 3.5rem 3rem;
+  }
+}
+
+.cabecalho-folha-word {
+  border-bottom: 2px solid var(--cor-borda);
+  padding-bottom: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.mini-linhas-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  opacity: 0.6;
+}
+
+.mini-linha {
+  height: 4px;
+  border-radius: 2px;
+  background-color: var(--cor-borda-forte);
+}

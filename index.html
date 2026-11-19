@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="DocFlow — Coleta segura e organização de documentos com criptografia AES-256-GCM." />
+  <meta name="theme-color" content="#0a84ff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DocFlow" />
+  <title>DocFlow — Organizador de Documentos</title>
+
+  <!-- PWA Manifest & Ícones -->
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192x192.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/icon-192x192.png" />
+
+  <!-- Script crítico anti-flash (FOUC): define o tema antes de qualquer renderização visual -->
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('docflow_theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        document.documentElement.setAttribute('data-bs-theme', savedTheme);
+        document.documentElement.style.colorScheme = savedTheme;
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.documentElement.setAttribute('data-bs-theme', 'dark');
+      }
+    })();
+  </script>
+  <style>
+    html[data-theme="dark"],
+    html[data-theme="dark"] body,
+    html[data-bs-theme="dark"],
+    html[data-bs-theme="dark"] body {
+      background-color: #0a0e17;
+      color: #dfe2ed;
+    }
+    html[data-theme="light"],
+    html[data-theme="light"] body,
+    html[data-bs-theme="light"],
+    html[data-bs-theme="light"] body {
+      background-color: #f0f4fa;
+      color: #132033;
+    }
+  </style>
+
+  <!-- Google Fonts: Inter, Plus Jakarta Sans & Dancing Script -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Dancing+Script:wght@600;700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Bootstrap 5.3 CSS & Bootstrap Icons -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    rel="stylesheet"
+  />
+
+  <!-- Design System & Estilos Customizados DocFlow v2.0.1 -->
+  <link rel="stylesheet" href="/css/design-system.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/app-shell.css" />
+  <link rel="stylesheet" href="/css/liquid-glass.css" />
+</head>
+<body>
+  <!-- Palco Dinâmico Liquid Glass (Gradientes Orgânicos + Parallax) -->
+  <div class="df-liquid-bg" aria-hidden="true">
+    <div class="df-liquid-orb df-liquid-orb--1" data-parallax-speed="0.035"></div>
+    <div class="df-liquid-orb df-liquid-orb--2" data-parallax-speed="-0.025"></div>
+    <div class="df-liquid-orb df-liquid-orb--3" data-parallax-speed="0.02"></div>
+    <div class="df-liquid-orb df-liquid-orb--4" data-parallax-speed="-0.04"></div>
+    <div class="df-liquid-grid"></div>
+  </div>
+
+  <!-- Container de Toasts / Feedback Visual -->
+  <div id="df-toast-root" class="df-toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Cabeçalho SPA -->
+  <div id="df-navbar-root"></div>
+
+  <!-- Conteúdo Principal SPA -->
+  <div id="df-app-root" class="d-flex flex-column flex-grow-1">
+    <main class="df-painel-main">
+      <div class="df-container">
+        <div class="df-loading-state">
+          <div class="df-spinner" role="status" aria-hidden="true"></div>
+          <span>Carregando DocFlow...</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Rodapé -->
+  <footer class="df-footer">
+    <div class="df-container df-footer-inner">
+      <div class="df-footer-left">
+        <span class="df-footer-brand">DOC FLOW</span>
+        <span class="df-footer-desc">Organizador de documentos</span>
+      </div>
+      <div class="df-footer-right">
+        <img src="/assets/icons/lock-light.svg" alt="" width="13" height="13" class="df-icon-light" />
+        <img src="/assets/icons/lock-dark.svg" alt="" width="13" height="13" class="df-icon-dark" />
+        <span>Seu espaço de trabalho</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal Compartilhar Processo (Original v2.0.1) -->
+  <div id="df-share-modal" class="df-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="df-share-modal-title" hidden>
+    <div class="df-share-dialog">
+      <div class="df-share-dialog-top">
+        <div class="df-share-icon-box">
+          <img src="/assets/icons/share-brand-light.svg" alt="" width="20" height="20" class="df-icon-light" />
+          <img src="/assets/icons/share-brand-dark.svg" alt="" width="20" height="20" class="df-icon-dark" />
+        </div>
+        <button type="button" class="df-modal-close-btn" onclick="fecharModalCompartilhar()" aria-label="Fechar diálogo">
+          <img src="/assets/icons/close-light.svg" alt="" width="18" height="18" class="df-icon-light" />
+          <img src="/assets/icons/close-dark.svg" alt="" width="18" height="18" class="df-icon-dark" />
+        </button>
+      </div>
+
+      <h2 id="df-share-modal-title" class="df-share-dialog-title">Compartilhar processo</h2>
+      <p class="df-share-dialog-subtitle">Envie a solicitação do jeito mais fácil para seu cliente.</p>
+
+      <div class="df-share-proc-box">
+        <div class="df-share-proc-info">
+          <p id="df-share-proc-name" class="df-share-proc-name">Processo</p>
+          <p id="df-share-proc-meta" class="df-share-proc-meta">Cliente · Processo #0</p>
+        </div>
+        <span id="df-share-proc-status" class="df-share-proc-status">Link ativo</span>
+      </div>
+
+      <label class="df-share-link-label">Link exclusivo de envio</label>
+      <div class="df-share-link-box">
+        <span id="df-share-link-text" class="df-share-link-text"></span>
+        <input type="hidden" id="df-share-link-input" value="" />
+        <button
+          type="button"
+          id="df-share-copy-btn"
+          class="df-share-copy-btn"
+          onclick="copiarLinkModal(this)"
+        >
+          <img src="/assets/icons/copy-white.svg" alt="" width="18" height="18" />
+          <span>Copiar</span>
+        </button>
+      </div>
+
+      <div class="df-share-channels">
+        <a id="df-share-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" class="df-share-channel-btn">
+          <img src="/assets/icons/chat-light.svg" alt="" width="18" height="18" class="df-icon-light" />
+          <img src="/assets/icons/chat-dark.svg" alt="" width="18" height="18" class="df-icon-dark" />
+          <span>WhatsApp</span>
+        </a>
+
+        <a id="df-share-email-btn" href="#" class="df-share-channel-btn">
+          <img src="/assets/icons/mail-light.svg" alt="" width="18" height="18" class="df-icon-light" />
+          <img src="/assets/icons/mail-dark.svg" alt="" width="18" height="18" class="df-icon-dark" />
+          <span>E-mail</span>
+        </a>
+      </div>
+
+      <div class="df-share-note">
+        <img src="/assets/icons/lock-sm-light.svg" alt="" width="16" height="16" class="df-icon-light" />
+        <img src="/assets/icons/lock-sm-dark.svg" alt="" width="16" height="16" class="df-icon-dark" />
+        <p class="df-share-note-text">
+          O cliente não precisa de conta ou senha para enviar.<br />
+          O link fica ativo enquanto a coleta estiver aberta.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Tutorial Interativo Dinâmico (Original v2.0.1) -->
+  <div id="modal-tutorial-interativo" class="df-tutorial-overlay d-none" onclick="fecharTutorialSeClicouFora(event)" aria-modal="true" role="dialog" aria-labelledby="df-tutorial-heading">
+    <div class="df-tutorial-dialog">
+      <div class="df-tutorial-header">
+        <div class="df-tutorial-header-left">
+          <div class="df-tutorial-brand-icon">
+            <i class="bi bi-compass"></i>
+          </div>
+          <div>
+            <h3 id="df-tutorial-heading" class="df-tutorial-title">Bem-vindo ao DocFlow</h3>
+            <p class="df-tutorial-subtitle">Guia rápido em 3 passos</p>
+          </div>
+        </div>
+
+        <button type="button" class="df-modal-close-btn" onclick="fecharTutorialInterativo()" aria-label="Fechar">
+          <img src="/assets/icons/close-light.svg" alt="" width="14" height="14" class="df-icon-light" />
+          <img src="/assets/icons/close-dark.svg" alt="" width="14" height="14" class="df-icon-dark" />
+        </button>
+      </div>
+
+      <div class="df-tutorial-body">
+        <div class="df-tutorial-step">
+          <div class="df-tutorial-step-icon is-brand">
+            <i class="bi bi-folder-check"></i>
+          </div>
+          <div>
+            <h4 class="df-tutorial-step-title">1. O que é o DocFlow</h4>
+            <p class="df-tutorial-step-desc">
+              É a forma mais rápida de organizar a coleta de documentos. Seu cliente recebe um <strong>link exclusivo</strong> e faz o upload direto pelo celular ou computador, <strong>sem precisar criar conta nem senha</strong>.
+            </p>
+          </div>
+        </div>
+
+        <div class="df-tutorial-step">
+          <div class="df-tutorial-step-icon is-success">
+            <i class="bi bi-shield-lock-fill"></i>
+          </div>
+          <div>
+            <h4 class="df-tutorial-step-title">2. Criptografia &amp; Armazenamento Seguro</h4>
+            <p class="df-tutorial-step-desc">
+              Todos os arquivos enviados são <strong>cifrados com AES-256-GCM</strong> antes de serem gravados diretamente no banco de dados. Ficam 100% protegidos e disponíveis para download seguro apenas pela sua empresa.
+            </p>
+          </div>
+        </div>
+
+        <div class="df-tutorial-step">
+          <div class="df-tutorial-step-icon is-warning">
+            <i class="bi bi-lightning-charge-fill"></i>
+          </div>
+          <div>
+            <h4 class="df-tutorial-step-title">3. Como Criar o Primeiro Processo</h4>
+            <p class="df-tutorial-step-desc">
+              Basta clicar em <strong>"Novo processo"</strong>, selecionar ou cadastrar o cliente, marcar os documentos da checklist e enviar o link gerado com 1 clique!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="df-tutorial-footer">
+        <span class="df-tutorial-note">
+          <i class="bi bi-check-circle text-success"></i>
+          <span>Este tutorial não será exibido novamente.</span>
+        </span>
+
+        <button type="button" class="df-tutorial-cta" onclick="fecharTutorialInterativo()">
+          <span>Entendi, vamos começar!</span>
+          <img src="/assets/icons/arrow-white.svg" alt="" width="15" height="15" />
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Visual de Confirmação (Exclusões / Ações Destrutivas) -->
+  <div id="df-confirm-modal" class="df-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="df-confirm-title" hidden>
+    <div class="df-modal-card">
+      <div class="d-flex align-items-start justify-content-between gap-3">
+        <div id="df-confirm-icon-box" class="df-danger-icon-box mb-3">
+          <i class="bi bi-exclamation-triangle"></i>
+        </div>
+        <button type="button" class="df-modal-close-btn" onclick="resolverConfirmacaoDocFlow(false)" aria-label="Fechar confirmação">
+          <img src="/assets/icons/close-light.svg" alt="" width="16" height="16" class="df-icon-light" />
+          <img src="/assets/icons/close-dark.svg" alt="" width="16" height="16" class="df-icon-dark" />
+        </button>
+      </div>
+
+      <h2 id="df-confirm-title" class="df-modal-card-title">Confirmar exclusão</h2>
+      <p id="df-confirm-message" class="df-modal-card-sub">Tem certeza que deseja excluir este registro?</p>
+
+      <div class="df-modal-card-actions">
+        <button type="button" id="df-confirm-cancel-btn" class="df-btn-cancelar" onclick="resolverConfirmacaoDocFlow(false)">
+          Cancelar
+        </button>
+        <button type="button" id="df-confirm-accept-btn" class="df-btn-danger-solid" onclick="resolverConfirmacaoDocFlow(true)">
+          Excluir
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Genérico CRUD (Edição/Criação rápida de Clientes, Documentos e Lembretes) -->
+  <div id="df-crud-modal" class="df-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="df-crud-title" hidden>
+    <div id="df-crud-card" class="df-modal-card">
+      <div class="df-modal-card-head">
+        <div>
+          <h2 id="df-crud-title" class="df-modal-card-title">Editar registro</h2>
+          <p id="df-crud-subtitle" class="df-modal-card-sub"></p>
+        </div>
+        <button type="button" class="df-modal-close-btn" onclick="fecharModalCrudDocFlow()" aria-label="Fechar modal">
+          <img src="/assets/icons/close-light.svg" alt="" width="16" height="16" class="df-icon-light" />
+          <img src="/assets/icons/close-dark.svg" alt="" width="16" height="16" class="df-icon-dark" />
+        </button>
+      </div>
+      <div id="df-crud-body"></div>
+    </div>
+  </div>
+
+  <!-- Bootstrap 5.3 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Configuração, Utilitários, Cliente HTTP e Roteador SPA DocFlow -->
+  <script src="/js/config.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
