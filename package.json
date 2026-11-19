@@ -6,8 +6,7 @@
   "scripts": {
     "dev": "npx serve -s . -l 5173",
     "start": "npx serve -s . -l 5173",
-    "preview": "npx serve -s . -l 4173",
-    "build": "echo \"Static PWA ready for Vercel deployment\""
+    "preview": "npx serve -s . -l 4173"
   },
   "keywords": [
     "docflow",
