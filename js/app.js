@@ -1291,8 +1291,18 @@
     var root = getAppRoot();
     root.innerHTML = renderLoadingHtml('Preparando formulário de processo...');
 
+    var urlParams = new URLSearchParams(global.location.search);
+    var clienteIdPreSelecionado = urlParams.get('clienteId') || '';
+
     try {
-      var planosRes = await global.docflowApi.get('/auth/planos');
+      var initResults = await Promise.all([
+        global.docflowApi.get('/auth/planos'),
+        global.docflowApi.get('/clientes').catch(function () {
+          return { clientes: [] };
+        })
+      ]);
+      var planosRes = initResults[0];
+      var clientes = (initResults[1] && initResults[1].clientes) || [];
       var usoPlano = planosRes.usoPlano || getUsoPlanoAtual();
       if (usoPlano) {
         state.usoPlano = usoPlano;
@@ -1302,6 +1312,15 @@
       var isPlanoPro = usoPlano ? usoPlano.isPro : true;
       var limiteDocsGratis = usoPlano && !usoPlano.isPro ? usoPlano.limiteDocumentosPorProcesso : 0;
       var documentosSugeridos = global.DOCFLOW_CONFIG.DOCUMENTOS_SUGERIDOS_PADRAO;
+
+      var opcoesClientesHtml =
+        '<option value="">— Cadastrar novo cliente (digitar abaixo) —</option>' +
+        clientes
+          .map(function (c) {
+            var detalhe = c.telefone ? ' · ' + c.telefone : c.email ? ' · ' + c.email : '';
+            return '<option value="' + c.id + '">' + esc(c.nome + detalhe) + '</option>';
+          })
+          .join('');
 
       var bannerHtml = '';
       if (usoPlano && !usoPlano.isPro) {
@@ -1375,7 +1394,17 @@
         '        <form id="df-form-novo-processo" novalidate>' +
         '          <div class="df-form-card">' +
         '            <div class="df-form-section-head"><div class="df-form-section-title-wrap"><span class="df-section-num">01</span><h2 class="df-section-title">Cliente e identificação</h2></div></div>' +
-        '            <div class="df-field-group is-first">' +
+        '            <div class="df-client-select-box">' +
+        '              <label for="select-cliente-existente" class="df-label">Selecionar cliente já cadastrado <span style="opacity:0.65;font-weight:400;">(opcional)</span></label>' +
+        '              <select id="select-cliente-existente" name="clienteIdExistente" class="df-select">' +
+        opcoesClientesHtml +
+        '              </select>' +
+        '              <div id="df-client-linked-pill" class="df-client-linked-pill d-none">' +
+        '                <span class="df-client-linked-info"><i class="bi bi-check-circle-fill"></i><span id="df-client-linked-text">Cliente vinculado a este processo.</span></span>' +
+        '                <button type="button" id="df-btn-desvincular-cliente" class="df-client-unlink-btn">Desvincular / Novo cliente</button>' +
+        '              </div>' +
+        '            </div>' +
+        '            <div class="df-field-group">' +
         '              <label for="nomeCliente" class="df-label">Nome do cliente *</label>' +
         '              <input type="text" id="nomeCliente" name="nomeCliente" class="df-input" placeholder="Gabriel Almeida" required />' +
         '            </div>' +
@@ -1384,6 +1413,16 @@
         '              <div><label for="emailCliente" class="df-label">E-mail</label><input type="email" id="emailCliente" name="emailCliente" class="df-input" placeholder="cliente@email.com" /></div>' +
         '            </div>' +
         '            <p class="df-field-hint">Usados apenas para compartilhar a solicitação com o cliente.</p>' +
+        '            <div id="df-client-match-alert" class="df-client-match-alert d-none" role="status">' +
+        '              <div class="df-client-match-body">' +
+        '                <i class="bi bi-person-check-fill df-client-match-icon" aria-hidden="true"></i>' +
+        '                <div>' +
+        '                  <p class="df-client-match-title">Cliente já cadastrado encontrado</p>' +
+        '                  <p id="df-client-match-desc" class="df-client-match-sub"></p>' +
+        '                </div>' +
+        '              </div>' +
+        '              <button type="button" id="df-btn-usar-cliente-encontrado" class="df-client-match-btn">Selecionar cliente e carregar dados</button>' +
+        '            </div>' +
         '            <div class="df-field-group"><label for="nomeProcesso" class="df-label">Título do processo *</label><input type="text" id="nomeProcesso" name="nomeProcesso" class="df-input" placeholder="Processo Inicial" value="Processo Inicial" required /></div>' +
         '            <div class="df-form-divider"></div>' +
         '            <div class="df-form-section-head">' +
@@ -1417,6 +1456,167 @@
         '</main>';
 
       var form = document.getElementById('df-form-novo-processo');
+      var selectClienteEl = document.getElementById('select-cliente-existente');
+      var linkedPillEl = document.getElementById('df-client-linked-pill');
+      var linkedTextEl = document.getElementById('df-client-linked-text');
+      var desvincularBtn = document.getElementById('df-btn-desvincular-cliente');
+      var matchAlertEl = document.getElementById('df-client-match-alert');
+      var matchDescEl = document.getElementById('df-client-match-desc');
+      var usarMatchBtn = document.getElementById('df-btn-usar-cliente-encontrado');
+      var nomeInputEl = document.getElementById('nomeCliente');
+      var telInputEl = document.getElementById('telefoneCliente');
+      var emailInputEl = document.getElementById('emailCliente');
+
+      var clienteVinculadoId = null;
+      var clienteSugerido = null;
+
+      function normalizarTextoCliente(txt) {
+        return String(txt || '')
+          .trim()
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/\s+/g, ' ');
+      }
+
+      function limparAlertaMatch() {
+        clienteSugerido = null;
+        if (matchAlertEl) matchAlertEl.classList.add('d-none');
+      }
+
+      function vincularClienteExistente(cli) {
+        if (!cli) return;
+        clienteVinculadoId = String(cli.id);
+        if (selectClienteEl) selectClienteEl.value = String(cli.id);
+        if (nomeInputEl) nomeInputEl.value = cli.nome || '';
+        if (telInputEl) {
+          telInputEl.value = cli.telefone || '';
+          if (telInputEl.value) global.mascaraTelefone(telInputEl);
+        }
+        if (emailInputEl) emailInputEl.value = cli.email || '';
+        if (linkedTextEl) {
+          linkedTextEl.innerHTML = 'Cliente selecionado: <strong>' + esc(cli.nome) + '</strong> · vinculado a este processo';
+        }
+        if (linkedPillEl) linkedPillEl.classList.remove('d-none');
+        limparAlertaMatch();
+        aplicarErrosFormulario(form, {});
+      }
+
+      function desvincularClienteExistente(limparCampos) {
+        clienteVinculadoId = null;
+        if (selectClienteEl) selectClienteEl.value = '';
+        if (linkedPillEl) linkedPillEl.classList.add('d-none');
+        if (limparCampos) {
+          if (nomeInputEl) nomeInputEl.value = '';
+          if (telInputEl) telInputEl.value = '';
+          if (emailInputEl) emailInputEl.value = '';
+        }
+        limparAlertaMatch();
+      }
+
+      function verificarClienteDuplicado() {
+        var nomeNorm = normalizarTextoCliente(nomeInputEl ? nomeInputEl.value : '');
+        var telDigitos = (telInputEl ? telInputEl.value : '').replace(/\D/g, '');
+        var emailNorm = (emailInputEl ? emailInputEl.value : '').trim().toLowerCase();
+
+        var encontrado = null;
+        var motivo = '';
+
+        for (var i = 0; i < clientes.length; i++) {
+          var cli = clientes[i];
+          if (clienteVinculadoId && String(cli.id) === String(clienteVinculadoId)) {
+            continue;
+          }
+          var cliNomeNorm = normalizarTextoCliente(cli.nome);
+          var cliTelDigitos = String(cli.telefone || '').replace(/\D/g, '');
+          var cliEmailNorm = String(cli.email || '')
+            .trim()
+            .toLowerCase();
+
+          if (nomeNorm.length >= 3 && cliNomeNorm && cliNomeNorm === nomeNorm) {
+            encontrado = cli;
+            motivo = 'nome "' + cli.nome + '"';
+            break;
+          }
+          if (
+            telDigitos.length >= 8 &&
+            cliTelDigitos.length >= 8 &&
+            (cliTelDigitos === telDigitos ||
+              cliTelDigitos.endsWith(telDigitos) ||
+              telDigitos.endsWith(cliTelDigitos))
+          ) {
+            encontrado = cli;
+            motivo = 'WhatsApp/telefone "' + (cli.telefone || telDigitos) + '"';
+            break;
+          }
+          if (emailNorm.length >= 4 && cliEmailNorm && cliEmailNorm === emailNorm) {
+            encontrado = cli;
+            motivo = 'e-mail "' + cli.email + '"';
+            break;
+          }
+        }
+
+        if (encontrado) {
+          clienteSugerido = encontrado;
+          var resumoContato = [encontrado.telefone, encontrado.email].filter(Boolean).join(' · ');
+          if (matchDescEl) {
+            matchDescEl.innerHTML =
+              'Já existe um cliente no banco com o mesmo ' +
+              esc(motivo) +
+              ': <strong>' +
+              esc(encontrado.nome) +
+              '</strong>' +
+              (resumoContato ? ' (' + esc(resumoContato) + ')' : '') +
+              '. Clique ao lado para selecioná-lo e carregar suas informações.';
+          }
+          if (matchAlertEl) matchAlertEl.classList.remove('d-none');
+        } else {
+          limparAlertaMatch();
+        }
+      }
+
+      if (selectClienteEl) {
+        selectClienteEl.addEventListener('change', function () {
+          var idEscolhido = selectClienteEl.value;
+          if (!idEscolhido) {
+            desvincularClienteExistente(true);
+            return;
+          }
+          var cli = clientes.find(function (c) {
+            return String(c.id) === String(idEscolhido);
+          });
+          if (cli) vincularClienteExistente(cli);
+        });
+      }
+
+      if (desvincularBtn) {
+        desvincularBtn.addEventListener('click', function () {
+          desvincularClienteExistente(true);
+          if (nomeInputEl) nomeInputEl.focus();
+        });
+      }
+
+      if (usarMatchBtn) {
+        usarMatchBtn.addEventListener('click', function () {
+          if (clienteSugerido) {
+            vincularClienteExistente(clienteSugerido);
+          }
+        });
+      }
+
+      [nomeInputEl, telInputEl, emailInputEl].forEach(function (inp) {
+        if (inp) {
+          inp.addEventListener('input', verificarClienteDuplicado);
+        }
+      });
+
+      if (clienteIdPreSelecionado) {
+        var cliPre = clientes.find(function (c) {
+          return String(c.id) === String(clienteIdPreSelecionado);
+        });
+        if (cliPre) vincularClienteExistente(cliPre);
+      }
+
       form.addEventListener('submit', async function (e) {
         e.preventDefault();
         var nomeCliente = form.nomeCliente.value.trim();
@@ -1441,13 +1641,34 @@
         var submitBtn = document.getElementById('df-submit-novo-processo');
         if (submitBtn) submitBtn.disabled = true;
         try {
-          var res = await global.docflowApi.post('/processos', {
+          var payload = {
             nomeCliente: nomeCliente,
             telefoneCliente: telefoneCliente || undefined,
             emailCliente: emailCliente || undefined,
             nomeProcesso: nomeProcesso,
             documentos: docsSelecionados
-          });
+          };
+
+          if (clienteVinculadoId) {
+            payload.clienteId = Number(clienteVinculadoId);
+            var cliAtual = clientes.find(function (c) {
+              return String(c.id) === String(clienteVinculadoId);
+            });
+            if (
+              cliAtual &&
+              ((cliAtual.nome || '') !== nomeCliente ||
+                (cliAtual.telefone || '') !== (telefoneCliente || '') ||
+                (cliAtual.email || '') !== (emailCliente || ''))
+            ) {
+              await global.docflowApi.put('/clientes/' + Number(clienteVinculadoId), {
+                nome: nomeCliente,
+                telefone: telefoneCliente || null,
+                email: emailCliente || null
+              });
+            }
+          }
+
+          var res = await global.docflowApi.post('/processos', payload);
           setFlashMessage('success', res.message || 'Processo criado com sucesso!');
           navigateTo('/processos/' + res.processo.id);
         } catch (err) {
@@ -1507,7 +1728,8 @@
       var opcoesClientesHtml = clientes
         .map(function (c) {
           var selected = Number(c.id) === Number(processo.clienteId) ? ' selected' : '';
-          return '<option value="' + c.id + '"' + selected + '>' + esc(c.nome + (c.cpf ? ' · ' + c.cpf : '')) + '</option>';
+          var detalhe = c.telefone ? ' · ' + c.telefone : c.email ? ' · ' + c.email : '';
+          return '<option value="' + c.id + '"' + selected + '>' + esc(c.nome + detalhe) + '</option>';
         })
         .join('');
 
@@ -2875,15 +3097,12 @@
           '  <div class="df-field-group is-first"><label for="edit-cli-nome" class="df-label">Nome completo *</label><input type="text" id="edit-cli-nome" name="nome" class="df-input" value="' +
           esc(cli.nome) +
           '" required /></div>' +
-          '  <div class="df-field-group"><label for="edit-cli-cpf" class="df-label">CPF</label><input type="text" id="edit-cli-cpf" name="cpf" maxlength="14" oninput="mascaraCPF(this)" class="df-input" value="' +
-          esc(cli.cpf || '') +
-          '" placeholder="000.000.000-00" /></div>' +
+          '  <div class="df-field-group"><label for="edit-cli-telefone" class="df-label">WhatsApp / telefone</label><input type="text" id="edit-cli-telefone" name="telefone" maxlength="15" oninput="mascaraTelefone(this)" class="df-input" value="' +
+          esc(cli.telefone || '') +
+          '" placeholder="(82) 99316-2732" /></div>' +
           '  <div class="df-field-group"><label for="edit-cli-email" class="df-label">E-mail</label><input type="email" id="edit-cli-email" name="email" class="df-input" value="' +
           esc(cli.email || '') +
           '" placeholder="cliente@email.com" /></div>' +
-          '  <div class="df-field-group"><label for="edit-cli-telefone" class="df-label">Telefone / WhatsApp</label><input type="text" id="edit-cli-telefone" name="telefone" maxlength="15" oninput="mascaraTelefone(this)" class="df-input" value="' +
-          esc(cli.telefone || '') +
-          '" placeholder="(11) 99999-0000" /></div>' +
           '  <div class="df-modal-card-actions"><button type="button" class="df-btn-cancelar" onclick="fecharModalCrudDocFlow()">Cancelar</button><button type="submit" class="df-btn-submit-processo">Salvar alterações</button></div>' +
           '</form>'
       });
@@ -2899,7 +3118,6 @@
         try {
           var putRes = await global.docflowApi.put('/clientes/' + clienteId, {
             nome: nome,
-            cpf: form.cpf.value.trim() || null,
             email: form.email.value.trim() || null,
             telefone: form.telefone.value.trim() || null
           });
