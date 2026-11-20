@@ -1266,6 +1266,8 @@
                 numeroExibicao: proc.numeroExibicao || proc.id,
                 nomeProcesso: proc.nomeProcesso,
                 clienteNome: proc.cliente ? proc.cliente.nome : 'Cliente',
+                clienteTelefone: (proc.cliente && proc.cliente.telefone) || '',
+                clienteEmail: (proc.cliente && proc.cliente.email) || '',
                 tokenAcesso: proc.tokenAcesso,
                 linkPublico: proc.linkPublico || '',
                 linkWhatsapp: proc.linkWhatsapp || '',
@@ -2104,6 +2106,33 @@
       var notifyHtml = '';
       if (state.lastRejectionNotice && String(state.lastRejectionNotice.processoId) === String(processo.id)) {
         var nr = state.lastRejectionNotice;
+        var linkPublicoReenvio =
+          processo.tokenAcesso && global.location
+            ? global.location.origin + '/upload/' + processo.tokenAcesso
+            : processo.linkPublico || '';
+        var foneReenvio = global.formatarTelefoneWhatsappDocFlow
+          ? global.formatarTelefoneWhatsappDocFlow(
+              (processo.cliente && processo.cliente.telefone) || nr.clienteTelefone,
+              nr.linkWhatsapp
+            )
+          : '';
+        var hrefWhatsappReenvio = '';
+        if (foneReenvio) {
+          var textoWhatsappReenvio = encodeURIComponent(
+            'Olá ' +
+              (nr.clienteNome || (processo.cliente && processo.cliente.nome) || '') +
+              ', precisamos do reenvio do documento "' +
+              (nr.documentoNome || '') +
+              '" do processo "' +
+              (processo.nomeProcesso || '') +
+              '". Envie pelo link seguro: ' +
+              linkPublicoReenvio
+          );
+          hrefWhatsappReenvio = 'https://wa.me/' + foneReenvio + '?text=' + textoWhatsappReenvio;
+        } else if (nr.linkWhatsapp) {
+          hrefWhatsappReenvio = nr.linkWhatsapp;
+        }
+
         notifyHtml =
           '<div id="df-rejection-notify-bar" class="df-notify-bar">' +
           '  <div class="df-notify-bar-text"><strong>Reenvio solicitado para "' +
@@ -2111,15 +2140,15 @@
           '":</strong> ' +
           (nr.emailEnviadoAutomaticamente
             ? 'E-mail enviado automaticamente para ' + esc(nr.clienteEmail) + '.'
-            : nr.linkWhatsapp || nr.linkEmail
+            : hrefWhatsappReenvio || nr.linkEmail
             ? 'Avise ' + esc(nr.clienteNome) + ' pelos canais abaixo para enviar o documento correto.'
             : 'Este cliente não possui WhatsApp nem e-mail cadastrados. Copie o link do processo ao lado.') +
           '</div>' +
-          (nr.linkWhatsapp || nr.linkEmail
+          (hrefWhatsappReenvio || nr.linkEmail
             ? '<div class="df-notify-bar-actions">' +
-              (nr.linkWhatsapp
+              (hrefWhatsappReenvio
                 ? '<a href="' +
-                  esc(nr.linkWhatsapp) +
+                  esc(hrefWhatsappReenvio) +
                   '" target="_blank" rel="noopener noreferrer" class="df-notify-btn js-dismiss-rejection-notify"><img src="/assets/icons/chat-light.svg" alt="" width="15" height="15" class="df-icon-light" /><img src="/assets/icons/chat-dark.svg" alt="" width="15" height="15" class="df-icon-dark" /><span>Notificar no WhatsApp</span></a>'
                 : '') +
               (nr.linkEmail
@@ -2200,8 +2229,12 @@
           numeroExibicao: processo.numeroExibicao || processo.id,
           nomeProcesso: processo.nomeProcesso,
           clienteNome: processo.cliente ? processo.cliente.nome : 'Cliente',
+          clienteTelefone: (processo.cliente && processo.cliente.telefone) || '',
+          clienteEmail: (processo.cliente && processo.cliente.email) || '',
           tokenAcesso: processo.tokenAcesso,
           linkPublico: processo.linkPublico || '',
+          linkWhatsapp: processo.linkWhatsapp || '',
+          linkEmail: processo.linkEmail || '',
           status: processo.status
         })
       );
@@ -4316,6 +4349,8 @@
               doc.id +
               '" class="form-upload-item" data-doc-id="' +
               doc.id +
+              '" data-doc-nome="' +
+              esc(doc.nomeDocumento) +
               '">' +
               '  <input type="hidden" name="documentoId" value="' +
               doc.id +
@@ -4331,16 +4366,27 @@
               doc.id +
               '">' +
               '    <div class="df-upload-dropzone-left">' +
-              '      <img src="/assets/icons/upload-light.svg" alt="" width="22" height="22" class="df-icon-light" />' +
-              '      <img src="/assets/icons/upload-dark.svg" alt="" width="22" height="22" class="df-icon-dark" />' +
+              '      <span id="dropzone-icon-' +
+              doc.id +
+              '" class="df-upload-dropzone-icon">' +
+              '        <img src="/assets/icons/upload-light.svg" alt="" width="22" height="22" class="df-icon-light" />' +
+              '        <img src="/assets/icons/upload-dark.svg" alt="" width="22" height="22" class="df-icon-dark" />' +
+              '      </span>' +
               '      <div class="df-upload-dropzone-text">' +
               '        <span class="df-upload-dropzone-primary" id="dropzone-label-' +
               doc.id +
               '">Arraste o arquivo aqui ou selecione</span>' +
-              '        <span class="df-upload-dropzone-secondary">PDF, JPG ou PNG &nbsp;·&nbsp; Máximo de 5 MB</span>' +
+              '        <span class="df-upload-dropzone-secondary" id="dropzone-sub-' +
+              doc.id +
+              '">PDF, JPG ou PNG &nbsp;·&nbsp; Máximo de 5 MB</span>' +
               '      </div>' +
               '    </div>' +
               '    <div class="df-upload-dropzone-actions">' +
+              '      <button type="button" class="df-upload-preview-btn d-none" id="btn-preview-' +
+              doc.id +
+              '" data-doc-id="' +
+              doc.id +
+              '"><i class="bi bi-eye"></i><span>Abrir documento</span></button>' +
               '      <label for="input-file-' +
               doc.id +
               '" class="df-upload-select-btn" id="btn-select-' +
@@ -4367,6 +4413,8 @@
           return (
             '<article class="df-upload-doc-card" id="card-documento-' +
             doc.id +
+            '" data-doc-nome="' +
+            esc(doc.nomeDocumento) +
             '">' +
             '  <div class="df-upload-doc-head">' +
             '    <div class="df-upload-doc-title-wrap" id="titulo-doc-' +
@@ -4461,6 +4509,21 @@
   }
 
   function bindUploadPublicoInteractions(token) {
+    var arquivosAnexadosMap = {};
+
+    var formatarTamanhoArquivo = function (bytes) {
+      if (!bytes || bytes < 1024) return (bytes || 0) + ' B';
+      if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2).replace('.', ',') + ' MB';
+    };
+
+    var iconePadraoDropzoneHtml = function () {
+      return (
+        '<img src="/assets/icons/upload-light.svg" alt="" width="22" height="22" class="df-icon-light" />' +
+        '<img src="/assets/icons/upload-dark.svg" alt="" width="22" height="22" class="df-icon-dark" />'
+      );
+    };
+
     var limparErroDoc = function (docId) {
       var dropzone = document.getElementById('dropzone-' + docId);
       var erroEl = document.getElementById('erro-doc-' + docId);
@@ -4500,10 +4563,78 @@
       }
     };
 
+    var abrirPreviewArquivoAnexado = function (docId) {
+      var item = arquivosAnexadosMap[String(docId)];
+      if (!item || !item.objectUrl) return;
+
+      var isPdf = item.file.type === 'application/pdf' || /\.pdf$/i.test(item.file.name);
+      var mediaHtml = isPdf
+        ? '<div class="df-upload-preview-frame"><iframe src="' +
+          item.objectUrl +
+          '" class="df-upload-preview-iframe" title="' +
+          esc(item.file.name) +
+          '"></iframe></div>'
+        : '<div class="df-upload-preview-frame"><img src="' +
+          item.objectUrl +
+          '" alt="' +
+          esc(item.file.name) +
+          '" class="df-upload-preview-img" /></div>';
+
+      global.abrirModalCrudDocFlow({
+        wide: true,
+        titulo: 'Conferir: ' + item.docNome,
+        subtitulo: item.file.name + ' · ' + item.tamanhoStr,
+        conteudoHtml:
+          mediaHtml +
+          '<div class="df-modal-card-actions">' +
+          '  <a href="' +
+          item.objectUrl +
+          '" target="_blank" rel="noopener noreferrer" class="df-btn-cancelar text-decoration-none d-inline-flex align-items-center justify-content-center gap-2"><i class="bi bi-box-arrow-up-right"></i><span>Abrir em nova guia</span></a>' +
+          '  <button type="button" class="df-btn-submit-processo" onclick="fecharModalCrudDocFlow()">Está correto (Fechar)</button>' +
+          '</div>'
+      });
+    };
+
+    var limparAnexoPreview = function (docId) {
+      var key = String(docId);
+      if (arquivosAnexadosMap[key] && arquivosAnexadosMap[key].objectUrl) {
+        URL.revokeObjectURL(arquivosAnexadosMap[key].objectUrl);
+      }
+      delete arquivosAnexadosMap[key];
+    };
+
+    var restaurarVisualPendente = function (docId) {
+      var card = document.getElementById('card-documento-' + docId);
+      var badgeDoc = document.getElementById('badge-doc-' + docId);
+      var dropzone = document.getElementById('dropzone-' + docId);
+      var iconWrap = document.getElementById('dropzone-icon-' + docId);
+      var label = document.getElementById('dropzone-label-' + docId);
+      var sub = document.getElementById('dropzone-sub-' + docId);
+      var btnPreview = document.getElementById('btn-preview-' + docId);
+      var btnSelect = document.getElementById('btn-select-' + docId);
+      var btnRemove = document.getElementById('btn-remove-' + docId);
+
+      limparAnexoPreview(docId);
+      if (card) card.classList.remove('is-attached');
+      if (badgeDoc) badgeDoc.innerHTML = '<span class="df-doc-badge is-pendente">Pendente</span>';
+      if (dropzone) dropzone.classList.remove('is-selected');
+      if (iconWrap) iconWrap.innerHTML = iconePadraoDropzoneHtml();
+      if (label) label.textContent = 'Arraste o arquivo aqui ou selecione';
+      if (sub) sub.innerHTML = 'PDF, JPG ou PNG &nbsp;·&nbsp; Máximo de 5 MB';
+      if (btnPreview) btnPreview.classList.add('d-none');
+      if (btnSelect) btnSelect.textContent = 'Selecionar arquivo';
+      if (btnRemove) btnRemove.classList.add('d-none');
+    };
+
     var atualizarSelecionado = function (docId) {
       var input = document.getElementById('input-file-' + docId);
+      var card = document.getElementById('card-documento-' + docId);
+      var badgeDoc = document.getElementById('badge-doc-' + docId);
       var dropzone = document.getElementById('dropzone-' + docId);
+      var iconWrap = document.getElementById('dropzone-icon-' + docId);
       var label = document.getElementById('dropzone-label-' + docId);
+      var sub = document.getElementById('dropzone-sub-' + docId);
+      var btnPreview = document.getElementById('btn-preview-' + docId);
       var btnSelect = document.getElementById('btn-select-' + docId);
       var btnRemove = document.getElementById('btn-remove-' + docId);
       limparErroDoc(docId);
@@ -4513,23 +4644,43 @@
         var extOk = /\.(pdf|jpe?g|png)$/i.test(arquivo.name);
         if (!extOk || arquivo.size > global.DOCFLOW_CONFIG.LIMITE_ARQUIVO_BYTES) {
           input.value = '';
-          if (dropzone) dropzone.classList.remove('is-selected');
-          if (label) label.textContent = 'Arraste o arquivo aqui ou selecione';
-          if (btnSelect) btnSelect.textContent = 'Selecionar arquivo';
-          if (btnRemove) btnRemove.classList.add('d-none');
+          restaurarVisualPendente(docId);
           exibirErroDoc(docId, 'Selecione um arquivo válido (PDF, JPG ou PNG de até 5 MB).');
           verificarSelecionados();
           return;
         }
+
+        limparAnexoPreview(docId);
+        var tamanhoStr = formatarTamanhoArquivo(arquivo.size);
+        var docNome = (card && card.getAttribute('data-doc-nome')) || 'Documento';
+        arquivosAnexadosMap[String(docId)] = {
+          file: arquivo,
+          objectUrl: URL.createObjectURL(arquivo),
+          docNome: docNome,
+          tamanhoStr: tamanhoStr
+        };
+
+        if (card) card.classList.add('is-attached');
+        if (badgeDoc) {
+          badgeDoc.innerHTML =
+            '<span class="df-doc-badge is-anexado"><i class="bi bi-paperclip"></i><span>Arquivo anexado</span></span>';
+        }
         if (dropzone) dropzone.classList.add('is-selected');
-        if (label) label.textContent = arquivo.name;
+        if (iconWrap) {
+          iconWrap.innerHTML =
+            '<span class="df-upload-attached-icon"><i class="bi bi-file-earmark-check-fill"></i></span>';
+        }
+        if (label) {
+          label.innerHTML = esc(arquivo.name) + ' <span class="df-upload-ready-tag">Anexado</span>';
+        }
+        if (sub) {
+          sub.textContent = 'Tamanho: ' + tamanhoStr + " · Clique em 'Abrir documento' para conferir se está correto";
+        }
+        if (btnPreview) btnPreview.classList.remove('d-none');
         if (btnSelect) btnSelect.textContent = 'Trocar arquivo';
         if (btnRemove) btnRemove.classList.remove('d-none');
       } else {
-        if (dropzone) dropzone.classList.remove('is-selected');
-        if (label) label.textContent = 'Arraste o arquivo aqui ou selecione';
-        if (btnSelect) btnSelect.textContent = 'Selecionar arquivo';
-        if (btnRemove) btnRemove.classList.add('d-none');
+        restaurarVisualPendente(docId);
       }
       verificarSelecionados();
     };
@@ -4537,6 +4688,12 @@
     document.querySelectorAll('.input-arquivo-upload').forEach(function (input) {
       input.addEventListener('change', function () {
         atualizarSelecionado(input.dataset.docId);
+      });
+    });
+
+    document.querySelectorAll('.df-upload-preview-btn[data-doc-id]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        abrirPreviewArquivoAnexado(btn.dataset.docId);
       });
     });
 
@@ -4583,6 +4740,9 @@
           silentError: true
         });
 
+        var card = document.getElementById('card-documento-' + docId);
+        if (card) card.classList.remove('is-attached');
+
         var badgeDoc = document.getElementById('badge-doc-' + docId);
         if (badgeDoc) badgeDoc.innerHTML = '<span class="df-doc-badge is-recebido">Recebido</span>';
 
@@ -4593,12 +4753,33 @@
             '<img src="/assets/icons/doc-green-dark.svg" alt="" width="20" height="20" class="df-icon-dark" />';
         }
 
+        var temPreviewLocal = Boolean(arquivosAnexadosMap[String(docId)]);
         var conteudo = document.getElementById('conteudo-acao-doc-' + docId);
         if (conteudo) {
           conteudo.innerHTML =
-            '<div class="df-upload-received-box"><img src="/assets/icons/lock-sm-light.svg" alt="" width="14" height="14" class="df-icon-light" /><img src="/assets/icons/lock-sm-dark.svg" alt="" width="14" height="14" class="df-icon-dark" /><span>Arquivo enviado e armazenado com segurança (<strong>' +
+            '<div class="df-upload-received-box' +
+            (temPreviewLocal ? ' has-preview' : '') +
+            '">' +
+            '  <div class="df-upload-received-info">' +
+            '    <img src="/assets/icons/lock-sm-light.svg" alt="" width="14" height="14" class="df-icon-light" />' +
+            '    <img src="/assets/icons/lock-sm-dark.svg" alt="" width="14" height="14" class="df-icon-dark" />' +
+            '    <span>Arquivo enviado e armazenado com segurança (<strong>' +
             esc(data.arquivoNome) +
-            '</strong>).</span></div>';
+            '</strong>).</span>' +
+            '  </div>' +
+            (temPreviewLocal
+              ? '<button type="button" class="df-upload-preview-btn is-compact js-preview-sent-doc" data-doc-id="' +
+                docId +
+                '"><i class="bi bi-eye"></i><span>Abrir documento</span></button>'
+              : '') +
+            '</div>';
+
+          var sentPreviewBtn = conteudo.querySelector('.js-preview-sent-doc');
+          if (sentPreviewBtn) {
+            sentPreviewBtn.addEventListener('click', function () {
+              abrirPreviewArquivoAnexado(docId);
+            });
+          }
         }
 
         var contagem = document.getElementById('texto-progresso-contagem');

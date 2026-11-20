@@ -218,6 +218,21 @@ function fecharModalCrudDocFlow() {
   }, 200);
 }
 
+function formatarTelefoneWhatsappDocFlow(telefone, linkWhatsappFallback) {
+  let digitos = String(telefone || '').replace(/\D/g, '').replace(/^0+/, '');
+  if (!digitos && linkWhatsappFallback) {
+    const matchWa = String(linkWhatsappFallback).match(/(?:wa\.me\/|phone=)(\d{8,15})/i);
+    if (matchWa && matchWa[1]) {
+      digitos = matchWa[1].replace(/\D/g, '').replace(/^0+/, '');
+    }
+  }
+  if (!digitos || digitos.length < 8) return '';
+  if (digitos.length === 10 || digitos.length === 11) {
+    digitos = '55' + digitos;
+  }
+  return digitos;
+}
+
 function abrirModalCompartilhar(dados) {
   const modal = document.getElementById('df-share-modal');
   if (!modal) return;
@@ -242,15 +257,30 @@ function abrirModalCompartilhar(dados) {
   if (linkTextEl) linkTextEl.textContent = linkPublico;
   if (linkInputEl) linkInputEl.value = linkPublico;
 
+  const foneWhatsapp = formatarTelefoneWhatsappDocFlow(dados.clienteTelefone, dados.linkWhatsapp);
+  let emailDestino = String(dados.clienteEmail || '').trim();
+  if (!emailDestino && dados.linkEmail) {
+    const matchMail = String(dados.linkEmail).match(/^mailto:([^?]+)/i);
+    if (matchMail && matchMail[1]) {
+      try {
+        emailDestino = decodeURIComponent(matchMail[1]).trim();
+      } catch (e) {
+        emailDestino = matchMail[1].trim();
+      }
+    }
+  }
+
   if (whatsappBtn) {
-    if (dados.linkWhatsapp && !dados.tokenAcesso) {
+    if (dados.linkWhatsapp && !dados.tokenAcesso && foneWhatsapp) {
       whatsappBtn.href = dados.linkWhatsapp;
       whatsappBtn.classList.remove('is-disabled');
     } else {
       const msg = encodeURIComponent(
         `Olá ${dados.clienteNome || ''}, envie seus documentos do processo "${dados.nomeProcesso || 'DocFlow'}" pelo link seguro: ${linkPublico}`
       );
-      whatsappBtn.href = `https://wa.me/?text=${msg}`;
+      whatsappBtn.href = foneWhatsapp
+        ? `https://wa.me/${foneWhatsapp}?text=${msg}`
+        : `https://wa.me/?text=${msg}`;
       whatsappBtn.classList.remove('is-disabled');
     }
   }
@@ -263,7 +293,7 @@ function abrirModalCompartilhar(dados) {
       const corpo = encodeURIComponent(
         `Olá ${dados.clienteNome || ''},\n\nEnvie seus documentos pelo link seguro:\n${linkPublico}`
       );
-      emailBtn.href = `mailto:?subject=${assunto}&body=${corpo}`;
+      emailBtn.href = `mailto:${emailDestino}?subject=${assunto}&body=${corpo}`;
     }
   }
 

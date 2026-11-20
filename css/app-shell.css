@@ -5978,3 +5978,184 @@ html.transicao-tema *::after {
   }
 }
 
+/* ============================================================
+   INDICATIVO DE DOCUMENTO ANEXADO & PRE-VISUALIZACAO (/upload)
+   ============================================================ */
+
+.df-upload-doc-card.is-attached {
+  border-color: rgba(16, 185, 129, 0.48) !important;
+  box-shadow: 0 12px 30px -14px rgba(16, 185, 129, 0.28);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.df-upload-dropzone.is-selected {
+  border-style: solid;
+  border-color: rgba(16, 185, 129, 0.58) !important;
+  background-color: rgba(16, 185, 129, 0.07) !important;
+}
+
+[data-theme="light"] .df-upload-dropzone.is-selected {
+  background-color: rgba(16, 185, 129, 0.06) !important;
+}
+
+.df-doc-badge.is-anexado {
+  background-color: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.34);
+  color: #34d399;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-theme="light"] .df-doc-badge.is-anexado {
+  color: #047857;
+  background-color: rgba(16, 185, 129, 0.12);
+}
+
+.df-upload-dropzone-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.df-upload-attached-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.34);
+  color: #34d399;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+[data-theme="light"] .df-upload-attached-icon {
+  color: #059669;
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.df-upload-ready-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+[data-theme="light"] .df-upload-ready-tag {
+  color: #047857;
+}
+
+.df-upload-dropzone-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.df-upload-preview-btn {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: var(--df-radius-8);
+  border: 1px solid rgba(59, 130, 246, 0.38);
+  background: rgba(59, 130, 246, 0.14);
+  color: #93c5fd;
+  font-size: var(--df-text-sm);
+  font-weight: var(--df-font-semibold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.df-upload-preview-btn:hover {
+  background: rgba(59, 130, 246, 0.24);
+  border-color: rgba(59, 130, 246, 0.6);
+  transform: translateY(-1px);
+}
+
+.df-upload-preview-btn.is-compact {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+
+[data-theme="light"] .df-upload-preview-btn {
+  color: #1d4ed8;
+  background: rgba(37, 99, 235, 0.1);
+  border-color: rgba(37, 99, 235, 0.28);
+}
+
+[data-theme="light"] .df-upload-preview-btn:hover {
+  background: rgba(37, 99, 235, 0.18);
+}
+
+.df-upload-received-box.has-preview {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.df-upload-received-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.df-upload-preview-frame {
+  width: 100%;
+  min-height: 260px;
+  max-height: 68vh;
+  border-radius: 12px;
+  background: rgba(6, 11, 20, 0.65);
+  border: 1px solid var(--df-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 10px;
+}
+
+[data-theme="light"] .df-upload-preview-frame {
+  background: rgba(241, 245, 249, 0.9);
+}
+
+.df-upload-preview-img {
+  max-width: 100%;
+  max-height: 64vh;
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.df-upload-preview-iframe {
+  width: 100%;
+  height: 64vh;
+  border: none;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .df-upload-dropzone-actions {
+    width: 100%;
+  }
+  .df-upload-preview-btn {
+    flex: 1;
+  }
+}
+
