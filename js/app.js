@@ -1673,7 +1673,7 @@
       if (state.lastRejectionNotice && String(state.lastRejectionNotice.processoId) === String(processo.id)) {
         var nr = state.lastRejectionNotice;
         notifyHtml =
-          '<div class="df-notify-bar">' +
+          '<div id="df-rejection-notify-bar" class="df-notify-bar">' +
           '  <div class="df-notify-bar-text"><strong>Reenvio solicitado para "' +
           esc(nr.documentoNome) +
           '":</strong> ' +
@@ -1688,12 +1688,12 @@
               (nr.linkWhatsapp
                 ? '<a href="' +
                   esc(nr.linkWhatsapp) +
-                  '" target="_blank" rel="noopener noreferrer" class="df-notify-btn"><img src="/assets/icons/chat-light.svg" alt="" width="15" height="15" class="df-icon-light" /><img src="/assets/icons/chat-dark.svg" alt="" width="15" height="15" class="df-icon-dark" /><span>Notificar no WhatsApp</span></a>'
+                  '" target="_blank" rel="noopener noreferrer" class="df-notify-btn js-dismiss-rejection-notify"><img src="/assets/icons/chat-light.svg" alt="" width="15" height="15" class="df-icon-light" /><img src="/assets/icons/chat-dark.svg" alt="" width="15" height="15" class="df-icon-dark" /><span>Notificar no WhatsApp</span></a>'
                 : '') +
               (nr.linkEmail
                 ? '<a href="' +
                   esc(nr.linkEmail) +
-                  '" class="df-notify-btn"><img src="/assets/icons/mail-light.svg" alt="" width="15" height="15" class="df-icon-light" /><img src="/assets/icons/mail-dark.svg" alt="" width="15" height="15" class="df-icon-dark" /><span>Notificar por E-mail</span></a>'
+                  '" class="df-notify-btn js-dismiss-rejection-notify"><img src="/assets/icons/mail-light.svg" alt="" width="15" height="15" class="df-icon-light" /><img src="/assets/icons/mail-dark.svg" alt="" width="15" height="15" class="df-icon-dark" /><span>Notificar por E-mail</span></a>'
                 : '') +
               '</div>'
             : '') +
@@ -1864,6 +1864,16 @@
         '    </div>' +
         '  </div>' +
         '</main>';
+
+      var notifyBarEl = document.getElementById('df-rejection-notify-bar');
+      root.querySelectorAll('.js-dismiss-rejection-notify').forEach(function (linkBtn) {
+        linkBtn.addEventListener('click', function () {
+          state.lastRejectionNotice = null;
+          if (notifyBarEl && notifyBarEl.parentNode) {
+            notifyBarEl.parentNode.removeChild(notifyBarEl);
+          }
+        });
+      });
 
       var shareBtn = document.getElementById('df-btn-share-detail');
       if (shareBtn) {
