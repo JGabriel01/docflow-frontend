@@ -3,7 +3,7 @@
  * Cache estático do App Shell e proteção Network-Only para chamadas à docflow-api.
  */
 
-const CACHE_NAME = 'docflow-pwa-v2.0.4';
+const CACHE_NAME = 'docflow-pwa-v2.0.5';
 
 const APP_SHELL_ASSETS = [
   '/',
@@ -83,10 +83,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navegação SPA (rotas de página): Network-First com fallback para /index.html em cache
+  // Navegação SPA (rotas de página): Network-First com fallback para /index.html em 404 ou offline
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match('/index.html'))
+      fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.ok) {
+            return networkResponse;
+          }
+          return caches.match('/index.html').then((cached) => cached || caches.match('/') || networkResponse);
+        })
+        .catch(() => caches.match('/index.html').then((cached) => cached || caches.match('/')))
     );
     return;
   }
