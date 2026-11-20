@@ -3,7 +3,7 @@
  * Cache estático do App Shell e proteção Network-Only para chamadas à docflow-api.
  */
 
-const CACHE_NAME = 'docflow-pwa-v2.1.0';
+const CACHE_NAME = 'docflow-pwa-v2.1.1';
 
 const APP_SHELL_ASSETS = [
   '/',

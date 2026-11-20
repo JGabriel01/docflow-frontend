@@ -5999,12 +5999,21 @@ html.transicao-tema *::after {
 }
 
 .df-doc-badge.is-anexado {
+  width: auto;
+  height: auto;
+  min-height: 30px;
+  padding: 6px 14px;
+  border-radius: 999px;
   background-color: rgba(16, 185, 129, 0.14);
   border: 1px solid rgba(16, 185, 129, 0.34);
   color: #34d399;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 [data-theme="light"] .df-doc-badge.is-anexado {
