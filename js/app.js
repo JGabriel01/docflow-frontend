@@ -264,6 +264,7 @@
 
     if (empresaAtual) {
       var processosAtivo = pathname.indexOf('/processos') === 0 ? ' is-active' : '';
+      var clientesAtivo = pathname.indexOf('/clientes') === 0 ? ' is-active' : '';
       var planosAtivo = pathname.indexOf('/planos') === 0 ? ' is-active' : '';
       var badgePlano =
         empresaAtual.plano === 'PRO'
@@ -278,6 +279,17 @@
         '    <img src="/assets/icons/doc-nav-light.svg" alt="" width="19" height="19" class="df-icon-light" />' +
         '    <img src="/assets/icons/doc-nav-dark.svg" alt="" width="19" height="19" class="df-icon-dark" />' +
         '    <span>Processos</span>' +
+        '  </a>' +
+        '  <a href="/clientes" class="df-nav-link' +
+        clientesAtivo +
+        '" data-spa-link>' +
+        '    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>' +
+        '      <circle cx="9" cy="7" r="4"></circle>' +
+        '      <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>' +
+        '      <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>' +
+        '    </svg>' +
+        '    <span>Clientes</span>' +
         '  </a>' +
         '  <a href="/planos" class="df-nav-link' +
         planosAtivo +
@@ -338,6 +350,15 @@
         '    </li>' +
         '    <li><div class="df-org-menu-divider"></div></li>' +
         '    <li class="df-org-menu-list">' +
+        '      <a class="df-org-menu-item" href="/clientes" data-spa-link>' +
+        '        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>' +
+        '          <circle cx="9" cy="7" r="4"></circle>' +
+        '          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>' +
+        '          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>' +
+        '        </svg>' +
+        '        <span>Clientes</span>' +
+        '      </a>' +
         '      <a class="df-org-menu-item" href="/empresa/dados" data-spa-link>' +
         '        <img src="/assets/icons/building-light.svg" alt="" width="18" height="18" class="df-icon-light" />' +
         '        <img src="/assets/icons/building-dark.svg" alt="" width="18" height="18" class="df-icon-dark" />' +
@@ -1938,174 +1959,893 @@
   }
 
   /* ========================================================================
-     6. ENTIDADE CLIENTES — CRUD COMPLETO (/clientes)
+     6. ENTIDADE CLIENTES — GESTÃO DINÂMICA STITCH (/clientes)
      ======================================================================== */
+
+  function obterIniciaisCliente(nome) {
+    var partes = String(nome || '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (partes.length === 0) return 'CL';
+    if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+    return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+  }
+
+  function formatarAtividadeStitch(isoDate) {
+    if (!isoDate) return '—';
+    var d = new Date(isoDate);
+    if (isNaN(d.getTime())) return '—';
+
+    var agora = new Date();
+    var hojeInicio = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+    var ontemInicio = new Date(hojeInicio.getTime() - 86400000);
+    var horaStr = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+
+    if (d >= hojeInicio) {
+      return 'Hoje às ' + horaStr;
+    }
+    if (d >= ontemInicio) {
+      return 'Ontem às ' + horaStr;
+    }
+
+    var meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    var dia = String(d.getDate()).padStart(2, '0');
+    return dia + ' de ' + meses[d.getMonth()] + ', ' + horaStr;
+  }
 
   async function renderClientesView() {
     var root = getAppRoot();
     root.innerHTML = renderLoadingHtml('Carregando clientes...');
 
     var urlParams = new URLSearchParams(global.location.search);
-    var busca = urlParams.get('busca') || '';
+    var buscaInicial = urlParams.get('busca') || '';
 
     try {
-      var res = await global.docflowApi.get('/clientes' + (busca ? '?busca=' + encodeURIComponent(busca) : ''));
-      var clientes = res.clientes || [];
+      var results = await Promise.all([
+        global.docflowApi.get('/clientes'),
+        global.docflowApi.get('/processos').catch(function () {
+          return { processos: [] };
+        })
+      ]);
 
-      var linhasHtml =
-        clientes.length === 0
-          ? '<tr><td colspan="4" class="text-center py-5 text-secondary">Nenhum cliente encontrado. Cadastre seu primeiro cliente ao lado.</td></tr>'
-          : clientes
-              .map(function (cli) {
-                var qtdProc = cli.processos ? cli.processos.length : 0;
-                return (
-                  '<tr>' +
-                  '  <td>' +
-                  '    <div class="fw-semibold" style="color:var(--df-text-heading);">' +
-                  esc(cli.nome) +
-                  '</div>' +
-                  (cli.email || cli.telefone
-                    ? '<div class="small" style="color:var(--df-text-muted);">' +
-                      esc(cli.email || '') +
-                      (cli.telefone ? (cli.email ? ' · ' : '') + esc(cli.telefone) : '') +
-                      '</div>'
-                    : '') +
-                  '  </td>' +
-                  '  <td class="font-monospace small">' +
-                  esc(cli.cpf || '—') +
-                  '</td>' +
-                  '  <td><span class="df-badge-count">' +
-                  qtdProc +
-                  ' ' +
-                  (qtdProc === 1 ? 'processo' : 'processos') +
-                  '</span></td>' +
-                  '  <td class="text-end">' +
-                  '    <div class="d-inline-flex align-items-center gap-2">' +
-                  '      <a href="/processos/novo?clienteId=' +
-                  cli.id +
-                  '" class="df-btn-abrir" data-spa-link><i class="bi bi-folder-plus"></i><span>Processo</span></a>' +
-                  '      <button type="button" class="df-btn-icon-action js-edit-cliente" data-id="' +
-                  cli.id +
-                  '" title="Editar cliente"><i class="bi bi-pencil"></i></button>' +
-                  '      <button type="button" class="df-btn-icon-action is-danger js-del-cliente" data-id="' +
-                  cli.id +
-                  '" data-nome="' +
-                  esc(cli.nome) +
-                  '" title="Excluir cliente"><i class="bi bi-trash3"></i></button>' +
-                  '    </div>' +
-                  '  </td>' +
-                  '</tr>'
-                );
+      var clientesRaw = (results[0] && results[0].clientes) || [];
+      var processosRaw = (results[1] && results[1].processos) || [];
+
+      var processosPorId = {};
+      var processosPorCliente = {};
+      processosRaw.forEach(function (proc) {
+        processosPorId[String(proc.id)] = proc;
+        var cid = proc.clienteId != null ? String(proc.clienteId) : '';
+        if (cid) {
+          if (!processosPorCliente[cid]) processosPorCliente[cid] = [];
+          processosPorCliente[cid].push(proc);
+        }
+      });
+
+      var avatarVariantes = ['is-blue', 'is-violet', 'is-teal', 'is-amber', 'is-pink'];
+
+      var clientesEnriquecidos = clientesRaw.map(function (cli, idx) {
+        var cid = String(cli.id);
+        var procsDiretos = Array.isArray(cli.processos) ? cli.processos : [];
+        var procsMapa = processosPorCliente[cid] || [];
+
+        var processosMesclados =
+          procsMapa.length > 0
+            ? procsMapa.map(function (p) {
+                return p;
               })
-              .join('');
+            : procsDiretos.map(function (p) {
+                var completo = processosPorId[String(p.id)];
+                return completo ? completo : p;
+              });
+
+        // Garante que cada processo tenha campos padronizados mesmo se vier apenas de /clientes
+        var processosNorm = processosMesclados.map(function (p) {
+          var completo = processosPorId[String(p.id)] || {};
+          var totalDocs = Number(
+            p.totalDocumentos != null
+              ? p.totalDocumentos
+              : completo.totalDocumentos != null
+              ? completo.totalDocumentos
+              : 0
+          );
+          var recDocs = Number(
+            p.documentosRecebidos != null
+              ? p.documentosRecebidos
+              : completo.documentosRecebidos != null
+              ? completo.documentosRecebidos
+              : 0
+          );
+          var pendDocs = Number(
+            p.documentosPendentes != null
+              ? p.documentosPendentes
+              : completo.documentosPendentes != null
+              ? completo.documentosPendentes
+              : Math.max(0, totalDocs - recDocs)
+          );
+          return {
+            id: p.id,
+            numeroExibicao: p.numeroExibicao || completo.numeroExibicao || p.id,
+            nomeProcesso: p.nomeProcesso || completo.nomeProcesso || 'Processo',
+            status: p.status || completo.status || 'EM_ANDAMENTO',
+            totalDocumentos: totalDocs,
+            documentosRecebidos: recDocs,
+            documentosPendentes: pendDocs,
+            createdAt: p.createdAt || completo.createdAt || cli.createdAt,
+            updatedAt: p.updatedAt || completo.updatedAt || p.createdAt || cli.updatedAt,
+            dataConclusao: p.dataConclusao || completo.dataConclusao || null
+          };
+        });
+
+        var processosAtivos = processosNorm.filter(function (p) {
+          return p.status !== 'CONCLUIDO';
+        });
+
+        var ultimaDataMs = new Date(cli.updatedAt || cli.createdAt || 0).getTime() || 0;
+        var ultimoSubtexto = 'Cadastro registrado';
+        var ultimoProcRef = null;
+
+        processosNorm.forEach(function (p) {
+          var ts = new Date(p.updatedAt || p.createdAt || 0).getTime() || 0;
+          if (ts >= ultimaDataMs) {
+            ultimaDataMs = ts;
+            ultimoProcRef = p;
+          }
+        });
+
+        if (ultimoProcRef) {
+          if (ultimoProcRef.status === 'CONCLUIDO') {
+            ultimoSubtexto = 'Processo #' + ultimoProcRef.numeroExibicao + ' concluído';
+          } else if (ultimoProcRef.documentosRecebidos > 0) {
+            ultimoSubtexto =
+              'Processo #' +
+              ultimoProcRef.numeroExibicao +
+              ' · ' +
+              ultimoProcRef.documentosRecebidos +
+              '/' +
+              ultimoProcRef.totalDocumentos +
+              ' docs';
+          } else {
+            ultimoSubtexto = 'Aguardando documentos · #' + ultimoProcRef.numeroExibicao;
+          }
+        } else if (cli.updatedAt && cli.createdAt && cli.updatedAt !== cli.createdAt) {
+          ultimoSubtexto = 'Dados do cadastro atualizados';
+        }
+
+        return {
+          id: cli.id,
+          nome: cli.nome || '',
+          cpf: cli.cpf || '',
+          email: cli.email || '',
+          telefone: cli.telefone || '',
+          createdAt: cli.createdAt,
+          updatedAt: cli.updatedAt,
+          avatarClasse: avatarVariantes[(Number(cli.id) || idx) % avatarVariantes.length],
+          iniciais: obterIniciaisCliente(cli.nome),
+          processos: processosNorm,
+          processosAtivosCount: processosAtivos.length,
+          processosTotalCount: processosNorm.length,
+          aguardandoCount: processosAtivos.filter(function (p) {
+            return p.documentosRecebidos === 0;
+          }).length,
+          ultimaAtividadeMs: ultimaDataMs,
+          ultimaAtividadeIso: ultimaDataMs ? new Date(ultimaDataMs).toISOString() : cli.createdAt,
+          ultimaAtividadeSub: ultimoSubtexto
+        };
+      });
+
+      // KPIs reais derivados dos processos e clientes carregados
+      var agora = new Date();
+      var mesAtual = agora.getMonth();
+      var anoAtual = agora.getFullYear();
+
+      var kpiTotalClientes = clientesEnriquecidos.length;
+      var kpiProcessosAtivos = processosRaw.filter(function (p) {
+        return p.status !== 'CONCLUIDO';
+      }).length;
+      var kpiAguardandoColeta = processosRaw.filter(function (p) {
+        return p.status !== 'CONCLUIDO' && Number(p.documentosRecebidos || 0) < Number(p.totalDocumentos || 1);
+      }).length;
+      var kpiConcluidosMes = processosRaw.filter(function (p) {
+        if (p.status !== 'CONCLUIDO') return false;
+        var dt = new Date(p.dataConclusao || p.updatedAt || p.createdAt);
+        return !isNaN(dt.getTime()) && dt.getMonth() === mesAtual && dt.getFullYear() === anoAtual;
+      }).length;
+
+      // Fallback caso /processos retorne vazio mas clientes tenham processos embutidos
+      if (processosRaw.length === 0 && clientesEnriquecidos.length > 0) {
+        kpiProcessosAtivos = clientesEnriquecidos.reduce(function (acc, c) {
+          return acc + c.processosAtivosCount;
+        }, 0);
+        kpiAguardandoColeta = kpiProcessosAtivos;
+      }
+
+      var totalComAtivos = clientesEnriquecidos.filter(function (c) {
+        return c.processosAtivosCount > 0;
+      }).length;
+      var totalSemProcessos = clientesEnriquecidos.filter(function (c) {
+        return c.processosTotalCount === 0;
+      }).length;
+
+      var state = {
+        busca: buscaInicial,
+        filtro: 'all',
+        ordem: 'recentes',
+        modo: 'list',
+        pagina: 1,
+        porPagina: 5,
+        expandidos: {}
+      };
 
       root.innerHTML =
         '<main class="df-painel-main">' +
         '  <div class="df-container">' +
         consumeFlashAlertHtml() +
-        '    <section class="df-painel-intro">' +
-        '      <div><p class="df-eyebrow">ENTIDADE RELACIONADA</p><h1 class="df-page-title">Clientes</h1><p class="df-page-subtitle">Gerencie a base de clientes titulares dos processos da sua empresa.</p></div>' +
-        '    </section>' +
-        '    <div class="df-entity-split">' +
-        '      <section class="df-form-card">' +
-        '        <h2 class="df-form-card-title">Novo cliente</h2>' +
-        '        <p class="df-form-card-desc">Cadastre um cliente para vinculá-lo aos seus processos de coleta.</p>' +
-        '        <form id="df-form-novo-cliente" novalidate>' +
-        '          <div class="df-field-group is-first"><label for="cli-nome" class="df-label">Nome completo *</label><input type="text" id="cli-nome" name="nome" class="df-input" placeholder="Ex: Maria Souza" required /></div>' +
-        '          <div class="df-field-group"><label for="cli-cpf" class="df-label">CPF <span style="opacity:0.65;font-weight:400;">(opcional)</span></label><input type="text" id="cli-cpf" name="cpf" maxlength="14" oninput="mascaraCPF(this)" class="df-input" placeholder="000.000.000-00" /></div>' +
-        '          <div class="df-field-group"><label for="cli-email" class="df-label">E-mail <span style="opacity:0.65;font-weight:400;">(opcional)</span></label><input type="email" id="cli-email" name="email" class="df-input" placeholder="cliente@email.com" /></div>' +
-        '          <div class="df-field-group"><label for="cli-telefone" class="df-label">Telefone / WhatsApp <span style="opacity:0.65;font-weight:400;">(opcional)</span></label><input type="text" id="cli-telefone" name="telefone" maxlength="15" oninput="mascaraTelefone(this)" class="df-input" placeholder="(11) 99999-0000" /></div>' +
-        '          <div class="df-empresa-actions"><button type="submit" id="df-btn-add-cliente" class="df-btn-submit-processo w-100">Cadastrar cliente</button></div>' +
-        '        </form>' +
+        '    <div class="df-stitch-clientes-page">' +
+        '      <section class="df-stitch-header-row">' +
+        '        <div>' +
+        '          <div class="df-stitch-eyebrow-pill">' +
+        '            <span class="df-stitch-pulse-dot" aria-hidden="true"></span>' +
+        '            <span>Entidade Relacionada</span>' +
+        '          </div>' +
+        '          <h1 class="df-stitch-page-title">Clientes</h1>' +
+        '          <p class="df-stitch-page-subtitle">Gerencie a base de clientes vinculados aos processos da sua empresa.</p>' +
+        '        </div>' +
+        '        <div class="df-stitch-auto-notice">' +
+        '          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '            <circle cx="12" cy="12" r="10"></circle>' +
+        '            <line x1="12" y1="16" x2="12" y2="12"></line>' +
+        '            <line x1="12" y1="8" x2="12.01" y2="8"></line>' +
+        '          </svg>' +
+        '          <span>Clientes são vinculados e gerados automaticamente ao criar um novo processo.</span>' +
+        '        </div>' +
         '      </section>' +
-        '      <section class="df-processos-card">' +
-        '        <div class="df-processos-toolbar">' +
-        '          <h2 class="df-section-title m-0">Clientes cadastrados (' +
-        clientes.length +
-        ')</h2>' +
-        '          <form id="df-clientes-search-form" class="df-search-form">' +
-        '            <img src="/assets/icons/search-light.svg" alt="" width="18" height="18" class="df-icon-light" />' +
-        '            <img src="/assets/icons/search-dark.svg" alt="" width="18" height="18" class="df-icon-dark" />' +
-        '            <input type="text" name="busca" class="df-search-input" placeholder="Buscar por nome ou CPF..." value="' +
-        esc(busca) +
+        '      <section class="df-stitch-kpi-grid" aria-label="Resumo da base de clientes">' +
+        '        <article class="df-stitch-kpi-card">' +
+        '          <div class="df-stitch-kpi-icon is-blue">' +
+        '            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>' +
+        '              <circle cx="9" cy="7" r="4"></circle>' +
+        '              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>' +
+        '              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>' +
+        '            </svg>' +
+        '          </div>' +
+        '          <div>' +
+        '            <p class="df-stitch-kpi-label">Total de Clientes</p>' +
+        '            <p class="df-stitch-kpi-value">' +
+        kpiTotalClientes +
+        ' <span class="df-stitch-kpi-sub">' +
+        (kpiTotalClientes === 1 ? 'cadastrado' : 'cadastrados') +
+        '</span></p>' +
+        '          </div>' +
+        '        </article>' +
+        '        <article class="df-stitch-kpi-card">' +
+        '          <div class="df-stitch-kpi-icon is-emerald">' +
+        '            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>' +
+        '            </svg>' +
+        '          </div>' +
+        '          <div>' +
+        '            <p class="df-stitch-kpi-label">Processos em Andamento</p>' +
+        '            <p class="df-stitch-kpi-value">' +
+        kpiProcessosAtivos +
+        ' <span class="df-stitch-kpi-sub">' +
+        (kpiProcessosAtivos === 1 ? 'ativo' : 'ativos') +
+        '</span></p>' +
+        '          </div>' +
+        '        </article>' +
+        '        <article class="df-stitch-kpi-card">' +
+        '          <div class="df-stitch-kpi-icon is-amber">' +
+        '            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '              <circle cx="12" cy="12" r="10"></circle>' +
+        '              <polyline points="12 6 12 12 16 14"></polyline>' +
+        '            </svg>' +
+        '          </div>' +
+        '          <div>' +
+        '            <p class="df-stitch-kpi-label">Aguardando Coleta</p>' +
+        '            <p class="df-stitch-kpi-value">' +
+        kpiAguardandoColeta +
+        ' <span class="df-stitch-kpi-sub">' +
+        (kpiAguardandoColeta === 1 ? 'pendente' : 'pendentes') +
+        '</span></p>' +
+        '          </div>' +
+        '        </article>' +
+        '        <article class="df-stitch-kpi-card">' +
+        '          <div class="df-stitch-kpi-icon is-purple">' +
+        '            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '              <path d="M9 11l3 3L22 4"></path>' +
+        '              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>' +
+        '            </svg>' +
+        '          </div>' +
+        '          <div>' +
+        '            <p class="df-stitch-kpi-label">Concluídos este mês</p>' +
+        '            <p class="df-stitch-kpi-value">' +
+        kpiConcluidosMes +
+        ' <span class="df-stitch-kpi-sub">' +
+        (kpiConcluidosMes === 1 ? 'finalizado' : 'finalizados') +
+        '</span></p>' +
+        '          </div>' +
+        '        </article>' +
+        '      </section>' +
+        '      <section class="df-stitch-glass-panel df-stitch-toolbar" aria-label="Filtros e pesquisa de clientes">' +
+        '        <div class="df-stitch-toolbar-left">' +
+        '          <div class="df-stitch-search-wrap">' +
+        '            <span class="df-stitch-search-icon">' +
+        '              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '                <circle cx="11" cy="11" r="8"></circle>' +
+        '                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>' +
+        '              </svg>' +
+        '            </span>' +
+        '            <input type="text" id="client-search-input" class="df-stitch-search-input" placeholder="Buscar por nome, e-mail ou telefone..." value="' +
+        esc(buscaInicial) +
         '" />' +
-        (busca ? '<a href="/clientes" class="df-search-clear" data-spa-link>&times;</a>' : '') +
-        '          </form>' +
+        '          </div>' +
+        '          <div class="df-stitch-filter-pills" role="group" aria-label="Filtrar por situação">' +
+        '            <button type="button" class="df-stitch-pill-btn is-active" data-filter="all">' +
+        '              <span>Todos</span>' +
+        '              <span class="df-stitch-pill-count">' +
+        kpiTotalClientes +
+        '</span>' +
+        '            </button>' +
+        '            <button type="button" class="df-stitch-pill-btn" data-filter="active">' +
+        '              <span>Com processos ativos</span>' +
+        '              <span class="df-stitch-pill-count">' +
+        totalComAtivos +
+        '</span>' +
+        '            </button>' +
+        '            <button type="button" class="df-stitch-pill-btn" data-filter="empty">' +
+        '              <span>Sem processos</span>' +
+        '              <span class="df-stitch-pill-count">' +
+        totalSemProcessos +
+        '</span>' +
+        '            </button>' +
+        '          </div>' +
         '        </div>' +
-        '        <div class="df-entity-table-wrap">' +
-        '          <table class="df-entity-table">' +
-        '            <thead><tr><th>Cliente</th><th>CPF</th><th>Processos</th><th class="text-end">Ações</th></tr></thead>' +
-        '            <tbody>' +
-        linhasHtml +
-        '</tbody>' +
-        '          </table>' +
+        '        <div class="df-stitch-toolbar-right">' +
+        '          <select id="client-sort-select" class="df-stitch-sort-select" aria-label="Ordenar clientes">' +
+        '            <option value="recentes">Ordenar por: Mais recentes</option>' +
+        '            <option value="nome">Ordenar por: Nome (A-Z)</option>' +
+        '            <option value="processos">Ordenar por: Mais processos</option>' +
+        '          </select>' +
+        '          <div class="df-stitch-toolbar-divider" aria-hidden="true"></div>' +
+        '          <div class="df-stitch-view-toggle" role="group" aria-label="Modo de visualização">' +
+        '            <button type="button" id="view-list-btn" class="df-stitch-view-btn is-active" data-mode="list" title="Visualização em Lista">' +
+        '              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '                <line x1="8" y1="6" x2="21" y2="6"></line>' +
+        '                <line x1="8" y1="12" x2="21" y2="12"></line>' +
+        '                <line x1="8" y1="18" x2="21" y2="18"></line>' +
+        '                <line x1="3" y1="6" x2="3.01" y2="6"></line>' +
+        '                <line x1="3" y1="12" x2="3.01" y2="12"></line>' +
+        '                <line x1="3" y1="18" x2="3.01" y2="18"></line>' +
+        '              </svg>' +
+        '            </button>' +
+        '            <button type="button" id="view-grid-btn" class="df-stitch-view-btn" data-mode="grid" title="Visualização em Grade">' +
+        '              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '                <rect x="3" y="3" width="7" height="7"></rect>' +
+        '                <rect x="14" y="3" width="7" height="7"></rect>' +
+        '                <rect x="14" y="14" width="7" height="7"></rect>' +
+        '                <rect x="3" y="14" width="7" height="7"></rect>' +
+        '              </svg>' +
+        '            </button>' +
+        '          </div>' +
         '        </div>' +
         '      </section>' +
+        '      <section class="df-stitch-glass-panel df-stitch-table-card" id="df-stitch-clientes-container"></section>' +
         '    </div>' +
         '  </div>' +
         '</main>';
 
-      var searchForm = document.getElementById('df-clientes-search-form');
-      if (searchForm) {
-        searchForm.addEventListener('submit', function (e) {
-          e.preventDefault();
-          var termo = searchForm.busca.value.trim();
-          navigateTo('/clientes' + (termo ? '?busca=' + encodeURIComponent(termo) : ''));
+      var containerEl = document.getElementById('df-stitch-clientes-container');
+      var searchInput = document.getElementById('client-search-input');
+      var sortSelect = document.getElementById('client-sort-select');
+      var filterBtns = root.querySelectorAll('.df-stitch-pill-btn[data-filter]');
+      var viewBtns = root.querySelectorAll('.df-stitch-view-btn[data-mode]');
+
+      function obterListaFiltrada() {
+        var termo = state.busca.trim().toLowerCase();
+        var lista = clientesEnriquecidos.filter(function (cli) {
+          if (state.filtro === 'active' && cli.processosAtivosCount === 0) return false;
+          if (state.filtro === 'empty' && cli.processosTotalCount > 0) return false;
+
+          if (!termo) return true;
+          var textoBusca = [cli.nome, cli.email, cli.telefone, cli.cpf].join(' ').toLowerCase();
+          return textoBusca.indexOf(termo) !== -1;
+        });
+
+        lista.sort(function (a, b) {
+          if (state.ordem === 'nome') {
+            return a.nome.localeCompare(b.nome, 'pt-BR');
+          }
+          if (state.ordem === 'processos') {
+            if (b.processosTotalCount !== a.processosTotalCount) {
+              return b.processosTotalCount - a.processosTotalCount;
+            }
+            return b.ultimaAtividadeMs - a.ultimaAtividadeMs;
+          }
+          return b.ultimaAtividadeMs - a.ultimaAtividadeMs;
+        });
+
+        return lista;
+      }
+
+      function renderDrawerHtml(cli) {
+        var cardsHtml = cli.processos
+          .map(function (proc) {
+            var isDone = proc.status === 'CONCLUIDO';
+            var badgeClasse = isDone ? 'is-done' : 'is-pending';
+            var badgeTexto = isDone
+              ? 'Concluído'
+              : proc.documentosRecebidos > 0
+              ? 'Em andamento'
+              : 'Aguardando';
+            return (
+              '<a href="/processos/' +
+              proc.id +
+              '" class="df-stitch-mini-card" data-spa-link>' +
+              '  <div>' +
+              '    <p class="df-stitch-mini-title">#' +
+              esc(proc.numeroExibicao) +
+              ' &bull; ' +
+              esc(proc.nomeProcesso) +
+              '</p>' +
+              '    <p class="df-stitch-mini-sub">' +
+              proc.documentosRecebidos +
+              ' de ' +
+              proc.totalDocumentos +
+              ' documentos recebidos</p>' +
+              '  </div>' +
+              '  <span class="df-stitch-mini-badge ' +
+              badgeClasse +
+              '">' +
+              badgeTexto +
+              '</span>' +
+              '</a>'
+            );
+          })
+          .join('');
+
+        return (
+          '<div class="df-stitch-drawer-head">' +
+          '  <span class="df-stitch-drawer-title">Processos vinculados a ' +
+          esc(cli.nome) +
+          ':</span>' +
+          '  <a href="/processos?busca=' +
+          encodeURIComponent(cli.nome) +
+          '" class="df-stitch-drawer-link" data-spa-link>Ver no módulo de processos &rarr;</a>' +
+          '</div>' +
+          '<div class="df-stitch-drawer-grid">' +
+          cardsHtml +
+          '</div>'
+        );
+      }
+
+      function renderProcessBadgeHtml(cli, expandido) {
+        if (cli.processosTotalCount === 0) {
+          return (
+            '<span class="df-stitch-proc-empty">' +
+            '  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            '    <line x1="5" y1="12" x2="19" y2="12"></line>' +
+            '  </svg>' +
+            '  <span>Sem processo ativo</span>' +
+            '</span>'
+          );
+        }
+
+        var isAmber = cli.processosAtivosCount > 0 && cli.aguardandoCount === cli.processosAtivosCount;
+        var labelProc = '';
+        if (cli.processosAtivosCount > 0) {
+          labelProc =
+            cli.processosAtivosCount +
+            ' ' +
+            (cli.processosAtivosCount === 1 ? 'processo ativo' : 'processos ativos');
+        } else {
+          labelProc =
+            cli.processosTotalCount +
+            ' ' +
+            (cli.processosTotalCount === 1 ? 'processo concluído' : 'processos concluídos');
+        }
+
+        return (
+          '<button type="button" class="df-stitch-proc-btn' +
+          (isAmber ? ' is-amber' : '') +
+          (expandido ? ' is-expanded' : '') +
+          ' js-toggle-drawer" data-client-id="' +
+          cli.id +
+          '">' +
+          '  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>' +
+          '  </svg>' +
+          '  <span>' +
+          labelProc +
+          '</span>' +
+          '  <svg class="df-stitch-proc-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '    <polyline points="9 18 15 12 9 6"></polyline>' +
+          '  </svg>' +
+          '</button>'
+        );
+      }
+
+      function renderActionsHtml(cli) {
+        return (
+          '<div class="df-stitch-actions">' +
+          '  <button type="button" class="df-stitch-action-btn is-edit js-edit-cliente" data-id="' +
+          cli.id +
+          '" title="Editar cliente" aria-label="Editar ' +
+          esc(cli.nome) +
+          '">' +
+          '    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>' +
+          '      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>' +
+          '    </svg>' +
+          '  </button>' +
+          '  <button type="button" class="df-stitch-action-btn is-delete js-del-cliente" data-id="' +
+          cli.id +
+          '" data-nome="' +
+          esc(cli.nome) +
+          '" title="Excluir cliente" aria-label="Excluir ' +
+          esc(cli.nome) +
+          '">' +
+          '    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '      <polyline points="3 6 5 6 21 6"></polyline>' +
+          '      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>' +
+          '      <line x1="10" y1="11" x2="10" y2="17"></line>' +
+          '      <line x1="14" y1="11" x2="14" y2="17"></line>' +
+          '    </svg>' +
+          '  </button>' +
+          '</div>'
+        );
+      }
+
+      function renderContactLineHtml(cli) {
+        var partes = [];
+        if (cli.email) {
+          partes.push('<span>' + esc(cli.email) + '</span>');
+        }
+        if (cli.telefone) {
+          partes.push(
+            '<span class="df-stitch-phone-inline">' +
+              '  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+              '    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>' +
+              '  </svg>' +
+              '  <span>' +
+              esc(cli.telefone) +
+              '</span>' +
+              '</span>'
+          );
+        }
+        if (partes.length === 0) {
+          partes.push('<span>' + esc(cli.cpf || 'Contato não informado') + '</span>');
+        }
+        return partes.join('<span class="df-stitch-contact-sep">&bull;</span>');
+      }
+
+      function renderTabelaECards() {
+        var filtrados = obterListaFiltrada();
+        var total = filtrados.length;
+        var totalPaginas = Math.max(1, Math.ceil(total / state.porPagina));
+        if (state.pagina > totalPaginas) state.pagina = totalPaginas;
+
+        var inicioIdx = (state.pagina - 1) * state.porPagina;
+        var fimIdx = Math.min(inicioIdx + state.porPagina, total);
+        var paginaItens = filtrados.slice(inicioIdx, fimIdx);
+
+        var bodyHtml = '';
+
+        if (total === 0) {
+          bodyHtml =
+            '<div class="df-stitch-empty-state">' +
+            '  <div class="df-stitch-empty-icon">' +
+            '    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            '      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>' +
+            '      <circle cx="9" cy="7" r="4"></circle>' +
+            '      <line x1="23" y1="11" x2="17" y2="11"></line>' +
+            '    </svg>' +
+            '  </div>' +
+            '  <h2 class="df-stitch-empty-title">Nenhum cliente encontrado</h2>' +
+            '  <p class="df-stitch-empty-desc">' +
+            (clientesEnriquecidos.length === 0
+              ? 'Crie um novo processo e o cliente vinculado aparecerá automaticamente aqui.'
+              : 'Nenhum cliente corresponde aos filtros ou termos de busca selecionados.') +
+            '</p>' +
+            '</div>';
+        } else if (state.modo === 'grid') {
+          var gridCardsHtml = paginaItens
+            .map(function (cli) {
+              var hasAtivo = cli.processosAtivosCount > 0;
+              var expandido = Boolean(state.expandidos[cli.id]) && cli.processosTotalCount > 0;
+              return (
+                '<article class="df-stitch-grid-card">' +
+                '  <div>' +
+                '    <div class="df-stitch-grid-card-top">' +
+                '      <div class="df-stitch-client-cell">' +
+                '        <div class="df-stitch-avatar ' +
+                cli.avatarClasse +
+                '">' +
+                esc(cli.iniciais) +
+                '</div>' +
+                '        <div>' +
+                '          <div class="df-stitch-client-name-line">' +
+                '            <span class="df-stitch-client-name">' +
+                esc(cli.nome) +
+                '</span>' +
+                '            <span class="df-stitch-status-dot ' +
+                (hasAtivo ? 'is-active' : 'is-idle') +
+                '" title="' +
+                (hasAtivo ? 'Com processo ativo' : 'Sem processo ativo') +
+                '"></span>' +
+                '          </div>' +
+                '          <div class="df-stitch-contact-line">' +
+                renderContactLineHtml(cli) +
+                '</div>' +
+                '        </div>' +
+                '      </div>' +
+                renderActionsHtml(cli) +
+                '    </div>' +
+                '  </div>' +
+                '  <div class="df-stitch-grid-card-meta">' +
+                '    <div>' +
+                renderProcessBadgeHtml(cli, expandido) +
+                '</div>' +
+                '    <div>' +
+                '      <div class="df-stitch-activity-date">' +
+                esc(formatarAtividadeStitch(cli.ultimaAtividadeIso)) +
+                '</div>' +
+                '      <div class="df-stitch-activity-sub">' +
+                esc(cli.ultimaAtividadeSub) +
+                '</div>' +
+                '    </div>' +
+                (expandido ? '<div style="margin-top:6px;">' + renderDrawerHtml(cli) + '</div>' : '') +
+                '  </div>' +
+                '</article>'
+              );
+            })
+            .join('');
+
+          bodyHtml = '<div class="df-stitch-cards-grid">' + gridCardsHtml + '</div>';
+        } else {
+          var linhasHtml = paginaItens
+            .map(function (cli) {
+              var hasAtivo = cli.processosAtivosCount > 0;
+              var expandido = Boolean(state.expandidos[cli.id]) && cli.processosTotalCount > 0;
+
+              var rowHtml =
+                '<tr class="df-stitch-row" data-client-id="' +
+                cli.id +
+                '">' +
+                '  <td>' +
+                '    <div class="df-stitch-client-cell">' +
+                '      <div class="df-stitch-avatar ' +
+                cli.avatarClasse +
+                '">' +
+                esc(cli.iniciais) +
+                '</div>' +
+                '      <div>' +
+                '        <div class="df-stitch-client-name-line">' +
+                '          <span class="df-stitch-client-name">' +
+                esc(cli.nome) +
+                '</span>' +
+                '          <span class="df-stitch-status-dot ' +
+                (hasAtivo ? 'is-active' : 'is-idle') +
+                '" title="' +
+                (hasAtivo ? 'Com processo ativo' : 'Sem processo ativo') +
+                '"></span>' +
+                '        </div>' +
+                '        <div class="df-stitch-contact-line">' +
+                renderContactLineHtml(cli) +
+                '</div>' +
+                '      </div>' +
+                '    </div>' +
+                '  </td>' +
+                '  <td>' +
+                renderProcessBadgeHtml(cli, expandido) +
+                '</td>' +
+                '  <td>' +
+                '    <div class="df-stitch-activity-date">' +
+                esc(formatarAtividadeStitch(cli.ultimaAtividadeIso)) +
+                '</div>' +
+                '    <div class="df-stitch-activity-sub">' +
+                esc(cli.ultimaAtividadeSub) +
+                '</div>' +
+                '  </td>' +
+                '  <td class="text-end">' +
+                renderActionsHtml(cli) +
+                '</td>' +
+                '</tr>';
+
+              if (cli.processosTotalCount > 0) {
+                rowHtml +=
+                  '<tr class="df-stitch-drawer-row' +
+                  (expandido ? '' : ' is-hidden') +
+                  '" id="client-details-' +
+                  cli.id +
+                  '">' +
+                  '  <td colspan="4" class="df-stitch-drawer-cell">' +
+                  renderDrawerHtml(cli) +
+                  '  </td>' +
+                  '</tr>';
+              }
+
+              return rowHtml;
+            })
+            .join('');
+
+          bodyHtml =
+            '<div class="df-stitch-table-scroll">' +
+            '  <table class="df-stitch-table">' +
+            '    <thead>' +
+            '      <tr>' +
+            '        <th>Cliente &amp; Contato</th>' +
+            '        <th>Processos Vinculados</th>' +
+            '        <th>Última Atividade</th>' +
+            '        <th class="is-right">Ações</th>' +
+            '      </tr>' +
+            '    </thead>' +
+            '    <tbody>' +
+            linhasHtml +
+            '</tbody>' +
+            '  </table>' +
+            '</div>';
+        }
+
+        var mostrandoDe = total === 0 ? 0 : inicioIdx + 1;
+        var mostrandoAte = fimIdx;
+        var pagBotoesHtml = '';
+        for (var p = 1; p <= totalPaginas; p++) {
+          pagBotoesHtml +=
+            '<button type="button" class="df-stitch-page-num' +
+            (p === state.pagina ? ' is-active' : '') +
+            ' js-page-num" data-page="' +
+            p +
+            '">' +
+            p +
+            '</button>';
+        }
+
+        var footerHtml =
+          '<div class="df-stitch-pagination">' +
+          '  <div class="df-stitch-pagination-info">' +
+          '    Mostrando <strong>' +
+          mostrandoDe +
+          '</strong> a <strong>' +
+          mostrandoAte +
+          '</strong> de <strong>' +
+          total +
+          '</strong> ' +
+          (total === 1 ? 'cliente' : 'clientes') +
+          '  </div>' +
+          '  <div class="df-stitch-pagination-controls">' +
+          '    <button type="button" class="df-stitch-page-btn js-page-prev"' +
+          (state.pagina <= 1 ? ' disabled' : '') +
+          '>Anterior</button>' +
+          pagBotoesHtml +
+          '    <button type="button" class="df-stitch-page-btn js-page-next"' +
+          (state.pagina >= totalPaginas ? ' disabled' : '') +
+          '>Próximo</button>' +
+          '  </div>' +
+          '</div>';
+
+        containerEl.innerHTML = bodyHtml + footerHtml;
+
+        // Bindings pós-renderização
+        containerEl.querySelectorAll('.df-stitch-row').forEach(function (tr) {
+          tr.addEventListener('click', function (e) {
+            if (e.target.closest('.df-stitch-action-btn') || e.target.closest('a')) return;
+            var cid = tr.getAttribute('data-client-id');
+            var cli = clientesEnriquecidos.find(function (c) {
+              return String(c.id) === String(cid);
+            });
+            if (!cli || cli.processosTotalCount === 0) return;
+            state.expandidos[cid] = !state.expandidos[cid];
+            renderTabelaECards();
+          });
+        });
+
+        containerEl.querySelectorAll('.df-stitch-grid-card .js-toggle-drawer').forEach(function (btn) {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var cid = btn.getAttribute('data-client-id');
+            state.expandidos[cid] = !state.expandidos[cid];
+            renderTabelaECards();
+          });
+        });
+
+        containerEl.querySelectorAll('.js-edit-cliente').forEach(function (btn) {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            abrirModalEditarCliente(btn.dataset.id);
+          });
+        });
+
+        containerEl.querySelectorAll('.js-del-cliente').forEach(function (btn) {
+          btn.addEventListener('click', async function (e) {
+            e.stopPropagation();
+            var ok = await global.confirmarAcaoDocFlow({
+              titulo: 'Excluir cliente',
+              mensagem:
+                'Tem certeza que deseja excluir "' +
+                btn.dataset.nome +
+                '"? Os processos vinculados a este cliente também serão removidos.',
+              textoConfirmar: 'Excluir cliente',
+              perigo: true
+            });
+            if (!ok) return;
+            try {
+              var delRes = await global.docflowApi.delete('/clientes/' + btn.dataset.id);
+              global.exibirToastDocFlow('success', delRes.message || 'Cliente excluído com sucesso.');
+              renderClientesView();
+            } catch (err) {}
+          });
+        });
+
+        containerEl.querySelectorAll('.js-page-num').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.pagina = Number(btn.getAttribute('data-page')) || 1;
+            renderTabelaECards();
+          });
+        });
+
+        var prevBtn = containerEl.querySelector('.js-page-prev');
+        if (prevBtn) {
+          prevBtn.addEventListener('click', function () {
+            if (state.pagina > 1) {
+              state.pagina--;
+              renderTabelaECards();
+            }
+          });
+        }
+
+        var nextBtn = containerEl.querySelector('.js-page-next');
+        if (nextBtn) {
+          nextBtn.addEventListener('click', function () {
+            if (state.pagina < totalPaginas) {
+              state.pagina++;
+              renderTabelaECards();
+            }
+          });
+        }
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', function () {
+          state.busca = searchInput.value;
+          state.pagina = 1;
+          renderTabelaECards();
         });
       }
 
-      var formNovo = document.getElementById('df-form-novo-cliente');
-      formNovo.addEventListener('submit', async function (e) {
-        e.preventDefault();
-        var nome = formNovo.nome.value.trim();
-        var cpf = formNovo.cpf.value.trim();
-        var email = formNovo.email.value.trim();
-        var telefone = formNovo.telefone.value.trim();
+      if (sortSelect) {
+        sortSelect.addEventListener('change', function () {
+          state.ordem = sortSelect.value;
+          state.pagina = 1;
+          renderTabelaECards();
+        });
+      }
 
-        var erros = {};
-        if (!nome) erros.nome = 'O nome do cliente é obrigatório.';
-        if (cpf && cpf.replace(/\D/g, '').length !== 11) erros.cpf = 'Informe um CPF válido com 11 dígitos.';
-        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) erros.email = 'Informe um e-mail válido.';
-
-        aplicarErrosFormulario(formNovo, erros);
-        if (Object.keys(erros).length > 0) return;
-
-        try {
-          var postRes = await global.docflowApi.post('/clientes', {
-            nome: nome,
-            cpf: cpf || null,
-            email: email || null,
-            telefone: telefone || null
-          });
-          global.exibirToastDocFlow('success', postRes.message || 'Cliente cadastrado com sucesso!');
-          renderClientesView();
-        } catch (err) {
-          if (err.erros) aplicarErrosFormulario(formNovo, err.erros);
-        }
-      });
-
-      root.querySelectorAll('.js-edit-cliente').forEach(function (btn) {
+      filterBtns.forEach(function (btn) {
         btn.addEventListener('click', function () {
-          abrirModalEditarCliente(btn.dataset.id);
+          filterBtns.forEach(function (b) {
+            b.classList.remove('is-active');
+          });
+          btn.classList.add('is-active');
+          state.filtro = btn.getAttribute('data-filter') || 'all';
+          state.pagina = 1;
+          renderTabelaECards();
         });
       });
 
-      root.querySelectorAll('.js-del-cliente').forEach(function (btn) {
-        btn.addEventListener('click', async function () {
-          var ok = await global.confirmarAcaoDocFlow({
-            titulo: 'Excluir cliente',
-            mensagem: 'Tem certeza que deseja excluir "' + btn.dataset.nome + '"? Os processos vinculados a este cliente também serão removidos.',
-            textoConfirmar: 'Excluir cliente',
-            perigo: true
+      viewBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          viewBtns.forEach(function (b) {
+            b.classList.remove('is-active');
           });
-          if (!ok) return;
-          try {
-            var delRes = await global.docflowApi.delete('/clientes/' + btn.dataset.id);
-            global.exibirToastDocFlow('success', delRes.message || 'Cliente excluído com sucesso.');
-            renderClientesView();
-          } catch (err) {}
+          btn.classList.add('is-active');
+          state.modo = btn.getAttribute('data-mode') || 'list';
+          renderTabelaECards();
         });
       });
+
+      renderTabelaECards();
     } catch (err) {
       root.innerHTML = renderPainelProcessosErrorHtml(err.message);
     }
