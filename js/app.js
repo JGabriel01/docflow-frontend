@@ -424,36 +424,80 @@
   }
 
   /* ========================================================================
-     1. HOME (LANDING PAGE v2.0.1)
+     1. HOME (LANDING PAGE v2.0.8 — ANIMADA & INTERATIVA)
      ======================================================================== */
 
   function renderHomeView() {
     var empresaAtual = isAuthenticated() ? getEmpresaAtual() : null;
     var root = getAppRoot();
 
+    if (global.__dfLpTimer) {
+      clearInterval(global.__dfLpTimer);
+      global.__dfLpTimer = null;
+    }
+
     var heroCtas = !empresaAtual
-      ? '<a href="/empresas/cadastro" class="df-hero-btn-primary" data-spa-link>' +
+      ? '<a href="/empresas/cadastro" class="df-hero-btn-primary df-lp-btn-glow" data-spa-link>' +
         '  <span>Cadastrar empresa</span>' +
         '  <img src="/assets/icons/arrow-white.svg" alt="" width="18" height="18" />' +
         '</a>' +
-        '<a href="#como-funciona" class="df-hero-btn-secondary">Como funciona</a>'
-      : '<a href="/processos" class="df-hero-btn-primary" data-spa-link>' +
+        '<a href="#como-funciona" class="df-hero-btn-secondary df-lp-btn-secondary">Como funciona</a>'
+      : '<a href="/processos" class="df-hero-btn-primary df-lp-btn-glow" data-spa-link>' +
         '  <span>Acessar Painel</span>' +
         '  <img src="/assets/icons/arrow-white.svg" alt="" width="18" height="18" />' +
         '</a>' +
-        '<a href="/processos/novo" class="df-hero-btn-secondary" data-spa-link>Novo processo</a>';
+        '<a href="/processos/novo" class="df-hero-btn-secondary df-lp-btn-secondary" data-spa-link>Novo processo</a>';
+
+    var docsDemo = [
+      { nome: 'RG / CNH (Frente e Verso)', arquivo: 'cnh_gabriel_almeida.pdf' },
+      { nome: 'Comprovante de Residência', arquivo: 'conta_energia_nov.pdf' },
+      { nome: 'Holerite / Comprovante de Renda', arquivo: 'holerite_gabriel.pdf' }
+    ];
+
+    var previewItemsHtml = docsDemo
+      .map(function (doc, idx) {
+        return (
+          '<div class="df-preview-item" data-lp-doc="' +
+          idx +
+          '" role="button" tabindex="0" aria-label="Alternar demonstração de ' +
+          esc(doc.nome) +
+          '">' +
+          '  <div class="df-preview-item-left">' +
+          '    <span class="df-lp-item-icon" data-lp-icon="' +
+          idx +
+          '">' +
+          '      <img src="/assets/icons/doc-sm-light.svg" alt="" width="17" height="17" class="df-icon-light" />' +
+          '      <img src="/assets/icons/doc-sm-dark.svg" alt="" width="17" height="17" class="df-icon-dark" />' +
+          '    </span>' +
+          '    <div>' +
+          '      <span class="df-preview-item-name">' +
+          esc(doc.nome) +
+          '</span>' +
+          '      <span class="df-lp-preview-file-tag" data-lp-file="' +
+          idx +
+          '">Aguardando envio</span>' +
+          '    </div>' +
+          '  </div>' +
+          '  <span class="df-preview-item-status" data-lp-status="' +
+          idx +
+          '">Pendente</span>' +
+          '</div>'
+        );
+      })
+      .join('');
 
     root.innerHTML =
       '<main class="df-home-main">' +
       '  <div class="df-container">' +
       '    <section class="df-hero-grid">' +
-      '      <div>' +
-      '        <div class="df-hero-pill">' +
+      '      <div class="df-lp-hero-content">' +
+      '        <div class="df-hero-pill df-lp-pill">' +
+      '          <span class="df-lp-live-dot" aria-hidden="true"></span>' +
       '          <img src="/assets/icons/lock-pill-light.svg" alt="" width="15" height="15" class="df-icon-light" />' +
       '          <img src="/assets/icons/lock-pill-dark.svg" alt="" width="15" height="15" class="df-icon-dark" />' +
       '          <span>Coleta segura de documentos</span>' +
       '        </div>' +
-      '        <h1 class="df-hero-title">Documentos em ordem.<br />Processos em dia.</h1>' +
+      '        <h1 class="df-hero-title">Documentos em ordem.<br /><span class="df-lp-gradient-text">Processos em dia.</span></h1>' +
       '        <p class="df-hero-subtitle">Solicite, receba e acompanhe os documentos dos seus clientes em um único lugar. Sem perder tempo entre mensagens.</p>' +
       '        <div class="df-hero-ctas">' +
       heroCtas +
@@ -463,35 +507,65 @@
       '          <img src="/assets/icons/check-green-dark.svg" alt="" width="16" height="16" class="df-icon-dark" />' +
       '          <span>O cliente envia os arquivos sem criar uma conta.</span>' +
       '        </div>' +
+      '        <div class="df-lp-trust-strip" aria-label="Diferenciais DocFlow">' +
+      '          <span class="df-lp-trust-item"><i class="bi bi-person-check"></i><span>Sem login para o cliente</span></span>' +
+      '          <span class="df-lp-trust-item"><i class="bi bi-shield-lock"></i><span>Criptografia AES-256-GCM</span></span>' +
+      '          <span class="df-lp-trust-item"><i class="bi bi-activity"></i><span>Acompanhamento em tempo real</span></span>' +
+      '        </div>' +
       '      </div>' +
-      '      <div class="df-preview-card" aria-hidden="true">' +
-      '        <div class="df-preview-topbar"><span class="df-preview-brand">DOC FLOW</span><span class="df-preview-tag">Visão do processo</span></div>' +
-      '        <div class="df-preview-body">' +
-      '          <div class="df-preview-head">' +
-      '            <div><p class="df-preview-title">Processo Inicial</p><p class="df-preview-meta">Gabriel Almeida  ·  Processo #3</p></div>' +
-      '            <span class="df-preview-pill">Em andamento</span>' +
+      '      <div class="df-lp-stage">' +
+      '        <div class="df-lp-stage-glow" aria-hidden="true"></div>' +
+      '        <div class="df-lp-float-badge is-top" aria-hidden="true">' +
+      '          <i class="bi bi-shield-lock-fill"></i>' +
+      '          <span>AES-256-GCM Ativo</span>' +
+      '        </div>' +
+      '        <div class="df-preview-card df-lp-preview-card">' +
+      '          <div class="df-preview-topbar"><span class="df-preview-brand">DOC FLOW</span><span class="df-preview-tag">Visão ao vivo</span></div>' +
+      '          <div class="df-preview-body">' +
+      '            <div class="df-preview-head">' +
+      '              <div><p class="df-preview-title">Processo Inicial</p><p class="df-preview-meta">Gabriel Almeida  ·  Processo #3</p></div>' +
+      '              <span id="df-lp-status-pill" class="df-preview-pill">Em andamento</span>' +
+      '            </div>' +
+      '            <div class="df-preview-divider"></div>' +
+      '            <p class="df-preview-section-label">CHECKLIST DE DOCUMENTOS</p>' +
+      '            <div class="df-preview-list">' +
+      previewItemsHtml +
+      '</div>' +
+      '            <div class="df-preview-progress">' +
+      '              <span id="df-lp-progress-label" class="df-preview-progress-label">0 de 3 recebidos</span>' +
+      '              <div class="df-preview-progress-track"><div id="df-lp-progress-fill" class="df-preview-progress-fill" style="width: 0%;"></div></div>' +
+      '              <span id="df-lp-progress-pct" class="df-lp-progress-pct">0%</span>' +
+      '            </div>' +
+      '            <p class="df-lp-preview-hint"><span>Simulação interativa · Clique em um item para testar</span></p>' +
       '          </div>' +
-      '          <div class="df-preview-divider"></div>' +
-      '          <p class="df-preview-section-label">CHECKLIST DE DOCUMENTOS</p>' +
-      '          <div class="df-preview-list">' +
-      '            <div class="df-preview-item"><div class="df-preview-item-left"><img src="/assets/icons/doc-sm-light.svg" alt="" width="17" height="17" class="df-icon-light" /><img src="/assets/icons/doc-sm-dark.svg" alt="" width="17" height="17" class="df-icon-dark" /><span class="df-preview-item-name">RG / CNH (Frente e Verso)</span></div><span class="df-preview-item-status">Pendente</span></div>' +
-      '            <div class="df-preview-item"><div class="df-preview-item-left"><img src="/assets/icons/doc-sm-light.svg" alt="" width="17" height="17" class="df-icon-light" /><img src="/assets/icons/doc-sm-dark.svg" alt="" width="17" height="17" class="df-icon-dark" /><span class="df-preview-item-name">Comprovante de Residência</span></div><span class="df-preview-item-status">Pendente</span></div>' +
-      '            <div class="df-preview-item"><div class="df-preview-item-left"><img src="/assets/icons/doc-sm-light.svg" alt="" width="17" height="17" class="df-icon-light" /><img src="/assets/icons/doc-sm-dark.svg" alt="" width="17" height="17" class="df-icon-dark" /><span class="df-preview-item-name">Holerite / Comprovante de Renda</span></div><span class="df-preview-item-status">Pendente</span></div>' +
-      '          </div>' +
-      '          <div class="df-preview-progress"><span class="df-preview-progress-label">0 de 3 recebidos</span><div class="df-preview-progress-track"></div></div>' +
+      '        </div>' +
+      '        <div id="df-lp-live-toast" class="df-lp-float-badge is-bottom" aria-live="polite">' +
+      '          <i class="bi bi-cloud-check-fill" aria-hidden="true"></i>' +
+      '          <span id="df-lp-live-toast-text">Aguardando envio do cliente...</span>' +
       '        </div>' +
       '      </div>' +
       '    </section>' +
-      '    <section id="como-funciona" class="df-how-section">' +
+      '    <section id="como-funciona" class="df-how-section df-lp-observe">' +
+      '      <span class="df-lp-section-eyebrow">Fluxo inteligente</span>' +
       '      <h2 class="df-how-title">Do pedido ao recebimento, sem complicar.</h2>' +
       '      <p class="df-how-subtitle">Um fluxo simples para sua empresa e para seus clientes.</p>' +
       '      <div class="df-how-grid">' +
-      '        <article class="df-how-card"><div class="df-how-card-top"><span class="df-how-num">01</span><img src="/assets/icons/doc-lg-light.svg" alt="" width="22" height="22" class="df-icon-light" /><img src="/assets/icons/doc-lg-dark.svg" alt="" width="22" height="22" class="df-icon-dark" /></div><h3 class="df-how-card-title">Monte seu checklist</h3><p class="df-how-card-desc">Escolha os documentos e identifique o cliente em um novo processo.</p></article>' +
-      '        <article class="df-how-card"><div class="df-how-card-top"><span class="df-how-num">02</span><img src="/assets/icons/link-lg-light.svg" alt="" width="22" height="22" class="df-icon-light" /><img src="/assets/icons/link-lg-dark.svg" alt="" width="22" height="22" class="df-icon-dark" /></div><h3 class="df-how-card-title">Compartilhe o link</h3><p class="df-how-card-desc">Envie por WhatsApp ou e-mail. Tudo parte de uma única solicitação.</p></article>' +
-      '        <article class="df-how-card"><div class="df-how-card-top"><span class="df-how-num">03</span><img src="/assets/icons/check-green-light.svg" alt="" width="22" height="22" class="df-icon-light" /><img src="/assets/icons/check-green-dark.svg" alt="" width="22" height="22" class="df-icon-dark" /></div><h3 class="df-how-card-title">Acompanhe a coleta</h3><p class="df-how-card-desc">Saiba o que chegou e o que falta. Baixe os arquivos quando precisar.</p></article>' +
+      '        <article class="df-how-card df-lp-step-card">' +
+      '          <div><div class="df-how-card-top"><span class="df-how-num">01</span><span class="df-lp-step-icon-box"><img src="/assets/icons/doc-lg-light.svg" alt="" width="22" height="22" class="df-icon-light" /><img src="/assets/icons/doc-lg-dark.svg" alt="" width="22" height="22" class="df-icon-dark" /></span></div><h3 class="df-how-card-title">Monte seu checklist</h3><p class="df-how-card-desc">Escolha os documentos e identifique o cliente em um novo processo.</p></div>' +
+      '          <span class="df-lp-step-tag"><i class="bi bi-lightning-charge"></i><span>30 seg para configurar</span></span>' +
+      '        </article>' +
+      '        <article class="df-how-card df-lp-step-card">' +
+      '          <div><div class="df-how-card-top"><span class="df-how-num">02</span><span class="df-lp-step-icon-box"><img src="/assets/icons/link-lg-light.svg" alt="" width="22" height="22" class="df-icon-light" /><img src="/assets/icons/link-lg-dark.svg" alt="" width="22" height="22" class="df-icon-dark" /></span></div><h3 class="df-how-card-title">Compartilhe o link</h3><p class="df-how-card-desc">Envie por WhatsApp ou e-mail. Tudo parte de uma única solicitação.</p></div>' +
+      '          <span class="df-lp-step-tag"><i class="bi bi-unlock"></i><span>Link único sem senha</span></span>' +
+      '        </article>' +
+      '        <article class="df-how-card df-lp-step-card">' +
+      '          <div><div class="df-how-card-top"><span class="df-how-num">03</span><span class="df-lp-step-icon-box"><img src="/assets/icons/check-green-light.svg" alt="" width="22" height="22" class="df-icon-light" /><img src="/assets/icons/check-green-dark.svg" alt="" width="22" height="22" class="df-icon-dark" /></span></div><h3 class="df-how-card-title">Acompanhe a coleta</h3><p class="df-how-card-desc">Saiba o que chegou e o que falta. Baixe os arquivos quando precisar.</p></div>' +
+      '          <span class="df-lp-step-tag"><i class="bi bi-check2-all"></i><span>Progresso em tempo real</span></span>' +
+      '        </article>' +
       '      </div>' +
       '    </section>' +
-      '    <section id="planos" class="df-how-section df-home-planos">' +
+      '    <section id="planos" class="df-how-section df-home-planos df-lp-observe">' +
+      '      <span class="df-lp-section-eyebrow">Planos transparentes</span>' +
       '      <h2 class="df-how-title">Comece grátis ou libere todo o potencial com o Pro.</h2>' +
       '      <p class="df-how-subtitle">Planos simples e transparentes, sem taxa de adesão.</p>' +
       '      <div class="df-planos-grid df-home-planos-grid">' +
@@ -513,7 +587,7 @@
       '</a>' +
       '          </div>' +
       '        </article>' +
-      '        <article class="df-plan-card is-pro">' +
+      '        <article class="df-plan-card is-pro df-lp-pro-card">' +
       '          <div class="df-plan-card-top"><span class="df-plan-pill is-pro"><i class="bi bi-stars"></i><span>PLANO PRO COMPLETO</span></span><span class="df-plan-rec-tag">Recomendado</span></div>' +
       '          <h3 class="df-plan-name">Operação sem limites</h3>' +
       '          <div class="df-plan-price-row"><span class="df-plan-price">R$ 59,90</span><span class="df-plan-period">/mês</span></div>' +
@@ -524,21 +598,157 @@
       '            <li class="is-included"><i class="bi bi-check-circle-fill"></i><span>Conferência, rejeição motivada e suporte prioritário</span></li>' +
       '          </ul>' +
       '          <div class="df-plan-card-cta">' +
-      '            <a href="/planos#assinar-pro" class="df-btn-plan-primary" data-spa-link><span>Contratar Plano Pro · R$ 59,90/mês</span><i class="bi bi-arrow-right"></i></a>' +
+      '            <a href="/planos#assinar-pro" class="df-btn-plan-primary df-lp-btn-glow" data-spa-link><span>Contratar Plano Pro · R$ 59,90/mês</span><i class="bi bi-arrow-right"></i></a>' +
       '          </div>' +
       '        </article>' +
       '      </div>' +
       '    </section>' +
-      '    <section id="seguranca" class="df-security-banner">' +
+      '    <section id="seguranca" class="df-security-banner df-lp-security-banner df-lp-observe">' +
       '      <div class="df-security-left">' +
       '        <img src="/assets/icons/lock-xl-light.svg" alt="" width="24" height="24" class="df-icon-light" />' +
       '        <img src="/assets/icons/lock-xl-dark.svg" alt="" width="24" height="24" class="df-icon-dark" />' +
-      '        <div><h3 class="df-security-title">Seus documentos merecem cuidado.</h3><p class="df-security-desc">Coleta organizada em um ambiente criptografado.</p></div>' +
+      '        <div><h3 class="df-security-title">Seus documentos merecem cuidado.</h3><p class="df-security-desc">Coleta organizada em um ambiente criptografado de ponta a ponta.</p></div>' +
       '      </div>' +
-      '      <span class="df-security-badge">AES-256-GCM</span>' +
+      '      <div class="df-lp-security-tags">' +
+      '        <span class="df-lp-sec-tag">Link exclusivo</span>' +
+      '        <span class="df-lp-sec-tag">Zero fricção</span>' +
+      '        <span class="df-security-badge">AES-256-GCM</span>' +
+      '      </div>' +
       '    </section>' +
       '  </div>' +
       '</main>';
+
+    // Animação interativa do card de prévia do Hero
+    var recebidos = [false, false, false];
+    var passoLoop = 0;
+    var pausadoAte = 0;
+
+    function atualizarPreviewHome(msgToast) {
+      var statusPillEl = document.getElementById('df-lp-status-pill');
+      var progressLabelEl = document.getElementById('df-lp-progress-label');
+      var progressFillEl = document.getElementById('df-lp-progress-fill');
+      var progressPctEl = document.getElementById('df-lp-progress-pct');
+      var liveToastEl = document.getElementById('df-lp-live-toast-text');
+      if (!statusPillEl) return;
+
+      var totalRecebidos = 0;
+      docsDemo.forEach(function (doc, idx) {
+        var ativo = Boolean(recebidos[idx]);
+        if (ativo) totalRecebidos++;
+
+        var itemEl = root.querySelector('.df-preview-item[data-lp-doc="' + idx + '"]');
+        var iconWrapEl = root.querySelector('.df-lp-item-icon[data-lp-icon="' + idx + '"]');
+        var fileTagEl = root.querySelector('.df-lp-preview-file-tag[data-lp-file="' + idx + '"]');
+        var statusEl = root.querySelector('.df-preview-item-status[data-lp-status="' + idx + '"]');
+
+        if (itemEl) itemEl.classList.toggle('is-received', ativo);
+        if (iconWrapEl) {
+          iconWrapEl.innerHTML = ativo
+            ? '<img src="/assets/icons/check-green-light.svg" alt="" width="17" height="17" class="df-icon-light" /><img src="/assets/icons/check-green-dark.svg" alt="" width="17" height="17" class="df-icon-dark" />'
+            : '<img src="/assets/icons/doc-sm-light.svg" alt="" width="17" height="17" class="df-icon-light" /><img src="/assets/icons/doc-sm-dark.svg" alt="" width="17" height="17" class="df-icon-dark" />';
+        }
+        if (fileTagEl) fileTagEl.textContent = ativo ? 'Arquivo: ' + doc.arquivo : 'Aguardando envio';
+        if (statusEl) {
+          statusEl.textContent = ativo ? 'Recebido' : 'Pendente';
+          statusEl.classList.toggle('is-received', ativo);
+        }
+      });
+
+      var pct = Math.round((totalRecebidos / docsDemo.length) * 100);
+      if (progressLabelEl) progressLabelEl.textContent = totalRecebidos + ' de 3 recebidos';
+      if (progressFillEl) progressFillEl.style.width = pct + '%';
+      if (progressPctEl) progressPctEl.textContent = pct + '%';
+
+      var concluido = totalRecebidos === docsDemo.length;
+      statusPillEl.textContent = concluido ? 'Concluído' : 'Em andamento';
+      statusPillEl.classList.toggle('is-done', concluido);
+
+      if (liveToastEl) {
+        if (msgToast) {
+          liveToastEl.textContent = msgToast;
+        } else if (concluido) {
+          liveToastEl.textContent = 'Checklist 100% concluída!';
+        } else if (totalRecebidos === 0) {
+          liveToastEl.textContent = 'Aguardando envio do cliente...';
+        } else {
+          liveToastEl.textContent = totalRecebidos + ' de 3 documentos recebidos';
+        }
+      }
+    }
+
+    root.querySelectorAll('.df-preview-item[data-lp-doc]').forEach(function (row) {
+      function handleToggleDoc() {
+        var idx = Number(row.getAttribute('data-lp-doc'));
+        recebidos[idx] = !recebidos[idx];
+        pausadoAte = Date.now() + 6500;
+        atualizarPreviewHome(
+          recebidos[idx]
+            ? 'Gabriel enviou ' + docsDemo[idx].nome.split(' ')[0]
+            : 'Reenvio solicitado em ' + docsDemo[idx].nome.split(' ')[0]
+        );
+      }
+
+      row.addEventListener('click', handleToggleDoc);
+      row.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleToggleDoc();
+        }
+      });
+    });
+
+    global.__dfLpTimer = setInterval(function () {
+      var pathnameAtual = (global.location.pathname || '/').replace(/\/+$/, '') || '/';
+      if (pathnameAtual !== '/' || !document.getElementById('df-lp-status-pill')) {
+        clearInterval(global.__dfLpTimer);
+        global.__dfLpTimer = null;
+        return;
+      }
+      if (Date.now() < pausadoAte) return;
+
+      passoLoop = (passoLoop + 1) % 5;
+      if (passoLoop === 0) {
+        recebidos = [false, false, false];
+        atualizarPreviewHome('Aguardando envio do cliente...');
+      } else if (passoLoop === 1) {
+        recebidos = [true, false, false];
+        atualizarPreviewHome('Gabriel enviou RG / CNH');
+      } else if (passoLoop === 2) {
+        recebidos = [true, true, false];
+        atualizarPreviewHome('Gabriel enviou Comprovante');
+      } else if (passoLoop === 3) {
+        recebidos = [true, true, true];
+        atualizarPreviewHome('Checklist 100% concluída!');
+      } else {
+        recebidos = [true, true, true];
+        atualizarPreviewHome('Todos os arquivos cifrados e prontos!');
+      }
+    }, 2200);
+
+    // Revelação suave ao rolar pelas seções da página inicial
+    var observeTargets = root.querySelectorAll('.df-lp-observe');
+    if ('IntersectionObserver' in global && observeTargets.length > 0) {
+      var lpObserver = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              lpObserver.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.1 }
+      );
+      observeTargets.forEach(function (el) {
+        el.classList.add('df-lp-reveal');
+        var rect = el.getBoundingClientRect();
+        if (rect.top < global.innerHeight * 0.92) {
+          el.classList.add('is-visible');
+        } else {
+          lpObserver.observe(el);
+        }
+      });
+    }
 
     afterViewRender('DocFlow — Organizador de Documentos');
   }
